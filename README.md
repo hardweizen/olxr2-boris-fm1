@@ -1,0 +1,48 @@
+# OLXR2+boris for the FM-1
+
+The drum machine firmware [OLXR2+boris](https://github.com/hardweizen/OLXR2-boris) for the Erica Synths LXR-02, on the M-VAVE FM-1. Same
+sound, same sequencer, same menus and as close to the original layout as the FM-1's panel allows.
+
+**State: version 0.1, browser only.** There is nothing to install on an FM-1 yet.
+
+> Not official Erica Synths or M-VAVE firmware, and not affiliated with or approved by either.
+
+## Try it
+
+Open `olxr2-boris-fm1.html` with a double click. One file, no web server, no internet. Buttons and keys: [cheat sheet](cheatsheet.md).
+
+The page keeps kits and patterns in the browser, as the LXR does on its SD card. **Load the files of an LXR's SD card** copies your projects
+into the page; the card itself is only read.
+
+## How it is built
+
+- `lxr/` is the LXR firmware as a submodule. Its sources are compiled **unchanged**.
+- `src/` is the FM-1: panel, display. The device's firmware will use the same files.
+- `web/` takes the place of the LXR's hardware in the browser and packs everything into one file.
+- `fm1-base/` is the FM-1's hardware layer, for the device. Not used yet.
+
+```
+git clone --recurse-submodules https://github.com/hardweizen/olxr2-boris-fm1
+sudo apt install clang lld wasi-libc libclang-rt-18-dev-wasm32 nodejs
+web/build.sh          # build/olxr2-boris-fm1.html
+node test/run.js      # plays the firmware without a browser
+```
+
+### A newer LXR version
+
+```
+git -C lxr fetch && git -C lxr checkout <commit> && web/build.sh && node test/run.js && git add lxr
+```
+
+A new button, driver or display function of the LXR also needs work in `src/` or `web/platform.c`; the build or the test then fails or it
+shows in the browser.
+
+## What is different from the LXR
+
+- No SD card on the FM-1. The browser version still has one in memory, so the engine `stream` is there too. It will be missing on the device.
+- 64 patterns in the browser, 32 planned for the device (memory).
+- One stereo output: everything plays there, whatever `out` says (`off` stays off).
+- No faders: all voices at full level, `vol` on the MIX page sets them.
+- No screensaver, no USB audio, no MIDI in the browser.
+
+Licences: [NOTICE.md](NOTICE.md)

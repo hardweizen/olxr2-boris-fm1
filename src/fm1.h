@@ -1,0 +1,53 @@
+/*
+ * The LXR-02 on the panel and the display of the FM-1. Nothing here depends on the platform: the browser version
+ * uses it today, the device's firmware will use the same files.
+ *
+ * Copyright (C) 2026 OLXR2+boris contributors
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+#ifndef FM1_H
+#define FM1_H
+#include <stdint.h>
+
+/** The panel by its printed labels, in the order of fm1-base's plat.h */
+enum Fm1Button
+{
+	FM1_FX, FM1_SEL, FM1_ENV, FM1_LFO, FM1_EDIT, FM1_GLO, FM1_HOME, FM1_SAVE, FM1_ARP, FM1_SEQ, FM1_PLAY, FM1_REC,
+	FM1_OCT_DOWN, FM1_OCT_UP,
+	FM1_KEY_0,					//the 27 keys follow, F3 to G5
+	FM1_NUM_BUTTONS = FM1_KEY_0 + 27
+};
+enum Fm1Encoder { FM1_ENC_SELECT, FM1_ENC_ALGORITHM, FM1_ENC_PRESETS, FM1_ENC_KNOB_1, FM1_NUM_ENCODERS = FM1_ENC_KNOB_1 + 4 };
+
+/* fm1_panel.c */
+void fm1_button(uint8_t button, uint8_t isPressed);
+void fm1_encoder(uint8_t encoder, int8_t steps);
+/** lights of button or key 0..FM1_NUM_BUTTONS-1 */
+uint8_t fm1_isLit(uint8_t button);
+/** state of the encoder push for the LXR's menu_parseEncoder() */
+uint8_t fm1_isPushed(void);
+
+/* fm1_screen.c */
+#define FM1_SCREEN 240
+/** draws the display if something on it has changed; returns 1 if it did */
+uint8_t fm1_screenUpdate(void);
+/** given by the platform: a filled rectangle, colour as RGB565 */
+void fm1_fill(int x, int y, int w, int h, uint16_t colour);
+
+/* fm1_lcd.c: the LXR's character display, as the firmware sees it */
+extern char fm1_lcd[2][16];
+/** 0x80 = visible, 0x10 = second row, low four bits = column */
+extern uint8_t fm1_lcdCursor;
+
+/* fm1_menu.c: what the panel and the display need to know about the LXR's menu */
+enum Fm1Layout { FM1_LAYOUT_WAIT, FM1_LAYOUT_COLUMNS, FM1_LAYOUT_EDIT, FM1_LAYOUT_TEXT };
+/** how the current text of the display is laid out. WAIT: it is just being changed */
+uint8_t fm1_menuLayout(void);
+/** the thin line on top, 20 characters */
+void fm1_menuHeader(char* line);
+/** the LXR's button for OSC: SELECT1, or SELECT5 for its last screen, CLICK */
+uint8_t fm1_menuOscButton(void);
+uint8_t fm1_menuIsKitList(void);
+/** 1 if a voice button now selects a voice (and doesn't mute or copy) */
+uint8_t fm1_menuVoicesSelect(void);
+#endif

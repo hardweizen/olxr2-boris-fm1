@@ -1,0 +1,143 @@
+// Plays the built firmware (build/fm1.wasm) without a browser: node test/run.js
+// Copyright (C) 2026 OLXR2+boris contributors, SPDX-License-Identifier: GPL-3.0-only
+const fs = require('fs'), path = require('path'), assert = require('assert');
+const at = (f) => path.join(__dirname, '..', f);
+const Machine = new Function(fs.readFileSync(at('web/machine.js'), 'utf8') + ';return Machine')();
+const wasm = fs.readFileSync(at('build/fm1.wasm'));
+const WHITE = [0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26], BLACK = [1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25];
+const B = { OSC: 0, AEG: 1, FILTER: 4, SAVE: 5, VOICE: 6, PERF: 7, LFO: 8, MIX: 9, PLAY: 10, SHIFT: 12, COPY: 13, LOAD: 31, PUSH: 39 };
+const step = (n) => 14 + WHITE[n - 1], voice = (n) => 14 + BLACK[n - 1];
+const SELECT = 0, ALGORITHM = 1, PRESETS = 2, KNOB1 = 3;
+
+function machine(sectors) {
+  const m = new Machine(wasm);
+  assert.equal(m.boot(sectors, 1), 0, 'boot');
+  const l = new Float32Array(441), r = new Float32Array(441);
+  m.run = (seconds) => {
+    let peak = 0;
+    for (let i = 0; i < seconds * 100; i++) {
+      m.render(l, r);
+      for (let k = 0; k < 441; k++) peak = Math.max(peak, Math.abs(l[k]), Math.abs(r[k]));
+    }
+    return peak;
+  };
+  m.tap = (b) => { m.x.button(b, 1); m.run(0.03); m.x.button(b, 0); m.run(0.05); };
+  m.with = (held, b) => { m.x.button(held, 1); m.run(0.03); m.tap(b); m.x.button(held, 0); m.run(0.05); };
+  m.turn = (e, n) => { m.x.encoder(e, n); m.run(0.05); };
+  m.top = () => m.lcd()[0];
+  m.bottom = () => m.lcd()[1];
+  m.run(0.1);
+  return m;
+}
+const tests = {
+  'silent until played, the kick on 4 steps is heard'() {
+    const m = machine();
+    assert(m.run(0.5) < 0.001);
+    for (const s of [1, 5, 9, 13]) m.tap(step(s));
+    assert.equal(m.x.light(step(5)), 1);
+    m.tap(B.PLAY);
+    assert(m.run(1) > 0.1);
+    assert.equal(m.x.light(B.PLAY), 1);
+  },
+  'OSC goes through its screens and CLICK, then starts over'() {
+    const m = machine();
+    const first = m.top(), seen = [first];
+    for (let i = 0; i < 3; i++) { m.tap(B.OSC); seen.push(m.top()); }
+    assert.equal(new Set(seen.slice(0, 3)).size, 3);
+    assert.equal(seen[3], first);
+    assert.match(seen[2], /vol/i);
+    assert.equal(m.x.light(B.OSC), 1);
+  },
+  'LOAD + 8 and PRESETS open the kit list, SAVE + 8 saves'() {
+    let m = machine();
+    m.with(B.LOAD, step(8));
+    assert.match(m.top(), /^Load: ?Kit/);
+    m = machine();
+    m.turn(PRESETS, 1);
+    assert.match(m.top(), /^Load: ?Kit/);
+    const before = m.bottom();
+    m.turn(PRESETS, 1);
+    assert.notEqual(m.bottom(), before);
+    m = machine();
+    m.with(B.SAVE, step(8));
+    assert.match(m.top(), /^Save: ?Kit/);
+  },
+  'ALGORITHM chooses the voice, on PERF it leaves the mutes alone'() {
+    const m = machine();
+    m.turn(ALGORITHM, 1);
+    assert.equal(m.x.light(voice(2)), 1);
+    assert.equal(m.x.light(voice(1)), 0);
+    m.tap(B.PERF);
+    const lights = [1, 2, 3, 4, 5, 6, 7].map((v) => m.x.light(voice(v))).join('');
+    m.turn(ALGORITHM, 1);
+    assert.equal([1, 2, 3, 4, 5, 6, 7].map((v) => m.x.light(voice(v))).join(''), lights);
+  },
+  'knobs change their rows, PUSH shows the full name'() {
+    const m = machine();
+    const before = m.bottom();
+    m.turn(KNOB1, 1);
+    assert.notEqual(m.bottom().slice(0, 4), before.slice(0, 4));
+    assert.equal(m.bottom().slice(4, 15), before.slice(4, 15));
+    m.tap(B.PUSH);
+    assert.match(m.top(), /Coarse/);
+  },
+  'every engine plays'() {
+    // stream and wavetable need files, midi has no sound of its own
+    const names = new Set();
+    for (let n = 0; n < 13; n++) {
+      const m = machine();
+      m.with(B.SHIFT, step(8));
+      for (let i = 0; i < 15; i++) m.turn(SELECT, -1);
+      for (let i = 0; i < n; i++) m.turn(SELECT, 1);
+      const name = /\[(.+)\]/.exec(m.bottom())[1];
+      names.add(name);
+      m.tap(B.PUSH);
+      m.run(0.1);
+      for (const s of [1, 5, 9, 13]) m.tap(step(s));
+      m.tap(B.PLAY);
+      const peak = m.run(1);
+      console.log('    ' + name.padEnd(10) + peak.toFixed(3));
+      if (!['stream', 'wavetable', 'midi'].includes(name)) assert(peak > 0.01, name + ' is silent');
+    }
+    assert.equal(names.size, 13);
+  },
+  'the card keeps pattern and kit'() {
+    const m = machine();
+    const card = new Map(m.takeChanges());
+    m.tap(step(3)); m.turn(KNOB1, 5);
+    const value = m.bottom();
+    m.run(6);
+    for (const [n, d] of m.takeChanges()) card.set(n, d);
+    const again = machine([...card]);
+    assert.equal(again.x.light(step(3)), 1);
+    assert.equal(again.bottom(), value);
+  },
+  'a file with a short name can be put on an empty card'() {
+    const m = new Machine(wasm);
+    assert.equal(m.format(), 0);
+    assert.equal(m.mkdir('/WAVETA~1'), 0);
+    assert.equal(m.addFile('/WAVETA~1/A.WAV', new Uint8Array(100000)), 0);
+    assert.equal(m.boot(null, 1), 0);
+  },
+  'random playing does not stop it'() {
+    for (let seed = 1; seed <= 4; seed++) {
+      const m = machine();
+      let r = seed * 7919;
+      const random = (n) => { r = (r * 1103515245 + 12345) & 0x7fffffff; return (r >> 8) % n; };
+      const log = [];
+      try {
+        for (let i = 0; i < 1500; i++) {
+          if (random(3)) { const b = random(41), on = random(2); log.push([b, on]); m.x.button(b, on); }
+          else { const e = random(7), s = random(9) - 4; log.push(['enc', e, s]); m.x.encoder(e, s); }
+          m.run(0.02);
+          m.view();
+        }
+      } catch (e) { console.log('seed', seed, JSON.stringify(log.slice(-15)), m.lcd()); throw e; }
+    }
+  },
+};
+let failed = 0;
+for (const [name, test] of Object.entries(tests)) {
+  try { test(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n' + e.stack.split('\n').slice(0, 8).join('\n')); }
+}
+process.exit(failed ? 1 : 0);

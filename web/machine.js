@@ -1,0 +1,114 @@
+// The compiled firmware with its disk. Runs in the audio worklet, in the page if there is no worklet, and in the tests.
+// Copyright (C) 2026 OLXR2+boris contributors, SPDX-License-Identifier: GPL-3.0-only
+class Machine {
+  constructor(wasm) {
+    const none = new Proxy({}, { get: () => () => 0 });
+    const module = new WebAssembly.Module(wasm);
+    this.x = new WebAssembly.Instance(module, { env: none, wasi_snapshot_preview1: none }).exports;
+    this.x.__wasm_call_ctors();
+    this.block = this.x.block_size();
+    this.at = this.block;
+    this.volume = 1;
+  }
+  bytes(address, length) { return new Uint8Array(this.x.memory.buffer, address, length); }
+
+  // sectors: Map of number -> 512 bytes, as saved by takeChanges()
+  boot(sectors, seed) {
+    if (sectors) for (const [n, data] of sectors) this.bytes(this.x.disk_data() + n * 512, 512).set(data);
+    return this.x.boot(seed >>> 0);
+  }
+  format() { return this.x.disk_format(); }
+  path(path) {
+    const text = path.slice(0, 120), out = this.bytes(this.x.transfer_path(), 128);
+    for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i) & 127;
+    out[text.length] = 0;
+  }
+  mkdir(path) { this.path(path); return this.x.transfer_mkdir(); }
+  addFile(path, data) {
+    this.path(path);
+    let error = this.x.transfer_open();
+    if (error) return error;
+    for (let i = 0; i < data.length && !error; i += 65536) {
+      const part = data.subarray(i, i + 65536);
+      this.bytes(this.x.transfer_data(), part.length).set(part);
+      error = this.x.transfer_write(part.length);
+    }
+    return this.x.transfer_close() || error;
+  }
+  takeChanges() {
+    const changes = [];
+    for (let n = -1; (n = this.x.disk_nextChanged(n + 1)) >= 0;)
+      changes.push([n, this.bytes(this.x.disk_data() + n * 512, 512).slice()]);
+    return changes;
+  }
+
+  render(left, right) {
+    for (let i = 0; i < left.length; i++) {
+      if (this.at >= this.block) {
+        this.pcm = new Int16Array(this.x.memory.buffer, this.x.render(), this.block * 2);
+        this.at = 0;
+      }
+      left[i] = this.pcm[this.at * 2] / 32768 * this.volume;
+      right[i] = this.pcm[this.at * 2 + 1] / 32768 * this.volume;
+      this.at++;
+    }
+  }
+  // the picture if it has changed, and the lights if they have
+  view() {
+    const out = {};
+    if (this.x.screen_update()) out.screen = this.bytes(this.x.screen_data(), 240 * 240 * 4).slice();
+    let lights = '';
+    for (let i = 0; i < 41; i++) lights += this.x.light(i);
+    if (lights !== this.lights) out.lights = this.lights = lights;
+    return out.screen || out.lights ? out : null;
+  }
+  lcd() {
+    const text = String.fromCharCode(...this.bytes(this.x.lcd_text(), 32));
+    return [text.slice(0, 16), text.slice(16)];
+  }
+}
+
+// what the page and the machine send each other
+class Host {
+  constructor(options, post) {
+    this.post = post;
+    this.count = 0;
+    this.idle = 0;
+    this.pending = [];
+    try {
+      this.m = new Machine(options.wasm);
+      let error = 0;
+      if (options.files) {
+        error = this.m.format();
+        const failed = [];
+        for (const dir of options.files.dirs) this.m.mkdir(dir);
+        for (const [path, data] of options.files.files) if (this.m.addFile(path, data)) failed.push(path);
+        if (failed.length) post({ failed });
+      }
+      error = error || this.m.boot(options.files ? null : options.sectors, options.seed);
+      if (error) throw new Error('disk error ' + error);
+      this.m.volume = options.volume;
+      post({ ready: true });
+    } catch (e) { this.m = null; post({ error: String(e) }); }
+  }
+  receive(d) {
+    if (!this.m) return;
+    if (d.button !== undefined) this.m.x.button(d.button, d.pressed ? 1 : 0);
+    else if (d.encoder !== undefined) this.m.x.encoder(d.encoder, d.steps);
+    else if (d.volume !== undefined) this.m.volume = d.volume;
+  }
+  process(left, right) {
+    if (!this.m) return;
+    try { this.m.render(left, right); } catch (e) { this.m = null; this.post({ error: String(e) }); return; }
+    this.count += left.length;
+    if (this.count < 1024) return;
+    this.count = 0;
+    const view = this.m.view();
+    if (view) this.post(view);
+    if (++this.idle >= 20) {	// twice a second
+      this.idle = 0;
+      const sectors = this.m.takeChanges();
+      if (sectors.length) this.post({ sectors });
+    }
+  }
+}

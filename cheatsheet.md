@@ -1,0 +1,50 @@
+# Cheat sheet: OLXR2+boris for the FM-1 0.1
+
+Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsheet.md). Here is where it is on the FM-1.
+
+## Buttons
+
+| LXR | FM-1 |
+|---|---|
+| OSC, AEG, MOD, FM, FILTER | FX, SEL, ENV, LFO, EDIT (upper row) |
+| CLICK | press OSC again until its last screen |
+| LFO, MIX | ARP, SEQ |
+| VOICE, PERF | HOME, SAVE |
+| SAVE | GLO |
+| LOAD | 8th black key |
+| PLAY, REC | PLAY, REC |
+| SHIFT, COPY | OCT-, OCT+ |
+| steps 1-16 with KIT, MORPH, ... | white keys |
+| voices 1-7 | first seven black keys |
+| BAR -, BAR + | 9th and 10th black key |
+| encoder push | 11th black key (PUSH) |
+
+## Knobs
+
+| FM-1 | Does |
+|---|---|
+| SELECT | the LXR's encoder |
+| KNOB 1-4 | rows 1-4 of the display |
+| PRESETS | opens the kit list (LOAD + KIT) and chooses |
+| ALGORITHM | voice 1-7. Does nothing on PERF, where the voice buttons mute |
+| MASTER | volume |
+
+## Display
+
+- The four columns of the LXR are four rows. The selected setting is in capitals.
+- Line on top: voice, engine, page, screen, tempo (`EXT` / `MID`: external clock).
+- PUSH shows a setting with its full name, value and unit in four rows.
+
+## Browser version
+
+| | |
+|---|---|
+| Knobs | mouse wheel, or drag up and down |
+| SHIFT, LOAD, SAVE | a click holds them until the next button |
+| hold any button | right click; click it again to let go |
+| steps 1-8, 9-16 | keys Q to I, A to K |
+| voices 1-7 | keys 1 to 7 |
+| SHIFT, LOAD | Shift, L |
+| SELECT, PUSH | arrow keys up and down, Enter |
+| PLAY, REC | space bar, Backspace |
+| BAR -, BAR + | arrow keys left and right |

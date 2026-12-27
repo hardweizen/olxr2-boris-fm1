@@ -1,0 +1,327 @@
+<!doctype html>
+<!-- OLXR2+boris for the FM-1, browser version. Copyright (C) 2026 OLXR2+boris contributors, SPDX-License-Identifier: GPL-3.0-only.
+Based on the LXR firmware, Copyright (C) 2012-2026 Erica Synths, modified. Display font from luma.core, MIT licence,
+Copyright (c) 2017-2026 Richard Hull and contributors. See NOTICE.md in the repository. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OLXR2+boris for the FM-1</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #f4f2ee; color: #222; font: 15px/1.5 "Segoe UI", "Helvetica Neue", "DejaVu Sans", sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 20px; margin: 0; }
+header { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; margin-bottom: 12px; }
+#fit { position: relative; width: 100%; aspect-ratio: 1200 / 640; }
+#panel { position: absolute; left: 0; top: 0; width: 1200px; height: 640px; transform-origin: 0 0; border-radius: 24px; background: #3a3a3d;
+  user-select: none; -webkit-user-select: none; touch-action: none; color: #eee; }
+#panel > * { position: absolute; }
+#bezel { left: 298px; top: 22px; width: 330px; height: 330px; border-radius: 22px; background: #111; }
+#screen { left: 318px; top: 42px; width: 290px; height: 290px; background: #000; }
+button.k { border: 0; padding: 0; border-radius: 8px; color: #eee; background: var(--c); font-family: inherit; font-size: 14px; line-height: 1.35; font-weight: bold;
+  cursor: pointer; touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: visible; }
+button.k small { font-size: 10.5px; font-weight: normal; }
+button.key { border-radius: 20px; }
+button.k.lit { background: var(--l); color: #fff; box-shadow: 0 0 0 2px #fff6, 0 0 18px var(--l); }
+button.k.down { transform: translateY(2px); filter: brightness(1.15); }
+button.k.held { outline: 3px dashed #ffcf66; outline-offset: 3px; }
+button.k:focus-visible, .knob:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.st { --c: #6d3a30; --l: #ff4a2e; } .v { --c: #34597d; --l: #3fa0ff; } .p { --c: #28614a; --l: #2fd48f; }
+.md { --c: #5f477a; --l: #b77dff; } .g { --c: #55555a; --l: #a9a9b4; }
+.play { --l: #35c759; } .rec { --l: #ff3b30; }
+.knob { width: 100px; text-align: center; font-size: 10.5px; cursor: ns-resize; }
+.knob i { display: block; width: 58px; height: 58px; margin: 4px auto; border-radius: 50%; background: #222; border: 2px solid #777; position: relative; }
+.knob i::after { content: ""; position: absolute; left: 25.5px; top: 3px; width: 3px; height: 14px; background: #ddd; }
+.knob b { font-weight: normal; font-size: 13px; color: #ffcf66; }
+#start { left: 318px; top: 42px; width: 290px; height: 290px; border: 0; background: #000; color: #ff2a1c; font-family: inherit; font-size: 22px; line-height: 1.4; font-weight: bold; cursor: pointer; }
+#start small { display: block; font-size: 14px; font-weight: normal; }
+#message { min-height: 1.5em; margin: 8px 0; font-weight: bold; }
+details { margin: 8px 0; }
+summary { cursor: pointer; font-weight: bold; }
+table { border-collapse: collapse; } td { padding: 2px 16px 2px 0; vertical-align: top; }
+.links button { font: inherit; padding: 4px 12px; margin: 0 8px 8px 0; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+<header><h1>OLXR2+boris %VERSION% for the FM-1</h1><span>browser version, not official Erica Synths or M-VAVE firmware</span></header>
+<div id="fit"><div id="panel">
+  <div id="bezel"></div><canvas id="screen" width="240" height="240" role="img" aria-label="Display"></canvas>
+  <button id="start">Switch on<small>click here</small></button>
+</div></div>
+<div id="message" role="status"></div>
+<div class="links">
+  <button id="card">Load the files of an LXR's SD card ...</button>
+  <button id="erase">Start over with an empty card</button>
+  <input id="folder" type="file" webkitdirectory multiple hidden>
+</div>
+<details open><summary>Mouse and keyboard</summary>
+<table>
+<tr><td>Knobs</td><td>mouse wheel, or drag up and down</td></tr>
+<tr><td>SHIFT, LOAD, SAVE</td><td>click: held down until the next button. Example: click LOAD, then step 8 (KIT)</td></tr>
+<tr><td>Hold any button</td><td>right click; click it again to let go</td></tr>
+<tr><td>Steps 1-8, 9-16</td><td>keys Q to I, keys A to K</td></tr>
+<tr><td>Voices 1-7</td><td>keys 1 to 7</td></tr>
+<tr><td>SHIFT, LOAD</td><td>Shift, L (hold them)</td></tr>
+<tr><td>SELECT, PUSH</td><td>arrow keys up and down, Enter</td></tr>
+<tr><td>PLAY, REC</td><td>space bar, Backspace</td></tr>
+<tr><td>BAR - and BAR +</td><td>arrow keys left and right</td></tr>
+</table></details>
+</main>
+<script>
+/*MACHINE*/
+</script>
+<script>
+'use strict';
+const WASM = /*WASM*/, WORKLET = /*WORKLET*/;
+const $ = (id) => document.getElementById(id), panel = $('panel');
+const say = (text) => { $('message').textContent = text; };
+
+// ---------------------------------------------------------------- panel, numbers as in src/fm1.h
+const KEY0 = 14, OCT_DOWN = 12;
+const buttons = [];
+let node = null, send = () => {};
+function add(id, x, y, w, h, label, small, cls) {
+  const e = document.createElement('button');
+  e.className = 'k ' + cls;
+  e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+  e.append(label);
+  if (small) { const s = document.createElement('small'); s.textContent = small; e.append(s); }
+  panel.append(e);
+  buttons[id] = { e, id, down: false, held: false, once: false };
+  return e;
+}
+[['OSC', 'FX', 'p'], ['AEG', 'SEL', 'p'], ['MOD', 'ENV', 'p'], ['FM', 'LFO', 'p'], ['FILTER', 'EDIT', 'p'], ['SAVE', 'GLO', 'md'],
+ ['VOICE', 'HOME', 'md'], ['PERF', 'SAVE', 'md'], ['LFO', 'ARP', 'p'], ['MIX', 'SEQ', 'p'], ['PLAY', '', 'g play'], ['REC', '', 'g rec']]
+  .forEach(([l, s, c], i) => add(i, 675 + i % 6 * 84, i < 6 ? 180 : 252, 76, 60, l, s, c));
+add(12, 25, 305, 95, 48, 'SHIFT', 'OCT-', 'g');
+add(13, 138, 305, 95, 48, 'COPY', 'OCT+', 'g');
+const WHITE = [0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26], KW = 1160 / 16;
+const FUNCTIONS = { 8: 'KIT', 9: 'MORPH', 10: 'SONG', 11: 'PROJECT', 12: 'CONFIG', 13: 'RELOAD', 14: 'LAST ST.', 15: 'FX', 16: 'PATTERN' };
+[[1, 'voice 1'], [3, 'voice 2'], [5, 'voice 3'], [8, 'voice 4'], [10, 'voice 5'], [13, 'voice 6'], [15, 'voice 7'], [17, 'LOAD'],
+ [20, 'BAR -'], [22, 'BAR +'], [25, 'PUSH']].forEach(([key, l]) => {
+  const x = 20 + (WHITE.indexOf(key - 1) + 0.5) * KW + 5, voice = l.startsWith('voice');
+  add(KEY0 + key, x, 380, KW - 10, 100, voice ? l.slice(6) : l, voice ? 'voice' : { LOAD: 'mode', PUSH: 'encoder' }[l] || '',
+    'key ' + (voice ? 'v' : l.startsWith('BAR') ? 'g' : 'md'));
+});
+WHITE.forEach((key, i) => add(KEY0 + key, 20 + i * KW + 4, 498, KW - 8, 122, String(i + 1), FUNCTIONS[i + 1] || '', 'key st'));
+const LOAD = KEY0 + 17, SAVE = 5, PUSH = KEY0 + 25, COPY = 13, STICKY = [OCT_DOWN, LOAD, SAVE];
+
+function press(b, down) {
+  if (b.down === down) return;
+  b.down = down;
+  b.e.classList.toggle('down', down);
+  send({ button: b.id, pressed: down });
+}
+function hold(b, once) { b.held = true; b.once = once; b.e.classList.add('held'); press(b, true); }
+function letGo(b) { b.held = false; b.e.classList.remove('held'); press(b, false); }
+function released(b) {	// the button after a click on SHIFT, LOAD or SAVE lets go of that one
+  press(b, false);
+  if (b.id === COPY) return;	// SHIFT + COPY (clear) goes on with SHIFT
+  for (const s of STICKY) if (s !== b.id && buttons[s].held && buttons[s].once) letGo(buttons[s]);
+}
+for (const b of buttons) {
+  b.e.oncontextmenu = (e) => e.preventDefault();
+  b.e.onpointerdown = (e) => {
+    e.preventDefault();
+    if (b.held) { letGo(b); b.skip = true; return; }
+    if (e.button === 2) { hold(b, false); b.skip = true; return; }
+    b.e.setPointerCapture(e.pointerId);
+    b.skip = false;
+    b.others = false;
+    for (const o of buttons) if (o.down) o.others = true;	// something else is pressed while o is down
+    press(b, true);
+  };
+  b.e.onpointerup = b.e.onpointercancel = () => {
+    if (b.skip || !b.down) return;
+    if (STICKY.includes(b.id) && !b.others) { hold(b, true); return; }
+    released(b);
+  };
+}
+
+// ---------------------------------------------------------------- knobs
+let volume = 0.8;
+const knobs = [['MASTER', 70, 40, 'volume', -1], ['SELECT', 190, 40, 'LXR encoder', 0], ['PRESETS', 70, 175, 'choose kit', 2],
+  ['ALGORITHM', 190, 175, 'voice 1-7', 1], ['KNOB 1', 770, 40, 'row 1', 3], ['KNOB 2', 885, 40, 'row 2', 4], ['KNOB 3', 1000, 40, 'row 3', 5],
+  ['KNOB 4', 1115, 40, 'row 4', 6]];
+for (const [name, x, y, use, id] of knobs) {
+  const e = document.createElement('div');
+  e.className = 'knob';
+  e.style.cssText = `left:${x - 50}px;top:${y - 15}px`;
+  e.innerHTML = `${name}<i></i><b>${use}</b>`;
+  panel.append(e);
+  const dial = e.querySelector('i');
+  let angle = id < 0 ? (volume - 0.5) * 270 : 0, from = 0, rest = 0, wheel = 0;
+  const show = () => { dial.style.transform = `rotate(${angle}deg)`; };
+  const turn = (steps) => {
+    if (id < 0) {
+      volume = Math.min(1, Math.max(0, volume + steps / 50));
+      angle = (volume - 0.5) * 270;
+      send({ volume: volume * volume });
+    } else {
+      angle += steps * 15;
+      const one = Math.sign(steps);
+      for (let i = 0; i < Math.abs(steps); i++) send({ encoder: id, steps: one });
+    }
+    show();
+  };
+  show();
+  e.onpointerdown = (ev) => { ev.preventDefault(); e.setPointerCapture(ev.pointerId); from = ev.clientY; rest = 0; };
+  e.onpointermove = (ev) => {
+    if (!e.hasPointerCapture(ev.pointerId)) return;
+    rest += from - ev.clientY;
+    from = ev.clientY;
+    const steps = Math.trunc(rest / 7);
+    if (steps) { rest -= steps * 7; turn(steps); }
+  };
+  e.addEventListener('wheel', (ev) => {
+    ev.preventDefault();
+    wheel -= ev.deltaMode ? ev.deltaY * 33 : ev.deltaY;	// a mouse's notch is about 100, trackpads send small parts
+    const steps = Math.trunc(wheel / 50);
+    if (steps) { wheel = 0; turn(Math.sign(steps) * Math.min(4, Math.ceil(Math.abs(steps) / 2))); }
+  }, { passive: false });
+}
+
+// ---------------------------------------------------------------- keyboard
+const KEYS = { ShiftLeft: OCT_DOWN, ShiftRight: OCT_DOWN, KeyL: LOAD, Enter: PUSH, Space: 10, Backspace: 11, ArrowLeft: KEY0 + 20, ArrowRight: KEY0 + 22 };
+'QWERTYUIASDFGHJK'.split('').forEach((c, i) => { KEYS['Key' + c] = KEY0 + WHITE[i]; });
+[1, 3, 5, 8, 10, 13, 15].forEach((k, i) => { KEYS['Digit' + (i + 1)] = KEY0 + k; });
+addEventListener('keydown', (e) => {
+  if (!node || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('.links, summary')) return;
+  if (e.code === 'ArrowUp' || e.code === 'ArrowDown') { e.preventDefault(); send({ encoder: 0, steps: e.code === 'ArrowUp' ? 1 : -1 }); return; }
+  const id = KEYS[e.code];
+  if (id === undefined) return;
+  e.preventDefault();
+  if (!e.repeat) press(buttons[id], true);
+});
+addEventListener('keyup', (e) => { const id = KEYS[e.code]; if (id !== undefined && buttons[id].down && !buttons[id].held) released(buttons[id]); });
+addEventListener('blur', () => { for (const b of buttons) if (b.down) letGo(b); });
+
+// ---------------------------------------------------------------- the card, kept by the browser
+const db = new Promise((done) => {
+  try {
+    const r = indexedDB.open('olxr2-boris-fm1', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('sectors');
+    r.onsuccess = () => done(r.result);
+    r.onerror = () => done(null);
+  } catch (e) { done(null); }
+});
+async function store(action) {	// action(store) in one transaction
+  const d = await db;
+  if (!d) return null;
+  return new Promise((done, fail) => {
+    const t = d.transaction('sectors', 'readwrite'), result = action(t.objectStore('sectors'));
+    t.oncomplete = () => done(result);
+    t.onerror = t.onabort = () => fail(t.error);
+  });
+}
+async function readCard() {
+  const sectors = [];
+  await store((s) => { s.openCursor().onsuccess = (e) => { const c = e.target.result; if (c) { sectors.push([c.key, c.value]); c.continue(); } }; });
+  return sectors;
+}
+let warned = false;
+function saveCard(sectors) {
+  store((s) => { for (const [n, data] of sectors) s.put(data, n); }).then((ok) => { if (ok === null) throw 0; }).catch(() => {
+    if (!warned) say('This browser does not keep the card: everything is gone when the page is closed.');
+    warned = true;
+  });
+}
+
+// ---------------------------------------------------------------- start
+const context2d = $('screen').getContext('2d');
+let audio = null;
+function receive(d) {
+  if (d.screen) context2d.putImageData(new ImageData(new Uint8ClampedArray(d.screen.buffer, d.screen.byteOffset, d.screen.length), 240, 240), 0, 0);
+  if (d.lights) for (const b of buttons) b.e.classList.toggle('lit', d.lights[b.id] === '1');
+  if (d.sectors) saveCard(d.sectors);
+  if (d.ready) { $('start').hidden = true; $('start').style.display = 'none'; }
+  if (d.failed) say('These files did not fit or could not be read: ' + d.failed.join(', '));
+  if (d.error) say('The firmware has stopped: ' + d.error + '. Reload the page.');
+}
+async function start(files) {
+  if (audio) { await audio.close(); audio = node = null; }
+  audio = new AudioContext({ sampleRate: 44100, latencyHint: 'interactive' });
+  const stream = new Blob([Uint8Array.from(atob(WASM), (c) => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const wasm = await new Response(stream).arrayBuffer();
+  if (files) await store((s) => s.clear());
+  const options = { wasm, files, sectors: files ? null : await readCard(), seed: Date.now() % 0xFFFFFFFF, volume: volume * volume };
+  try {
+    // from a file, a worklet loads from a data: address but not from a blob: one
+    await audio.audioWorklet.addModule('data:text/javascript;base64,' + WORKLET);
+    node = new AudioWorkletNode(audio, 'fm1', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: options });
+    node.port.onmessage = (e) => receive(e.data);
+    send = (d) => node && node.port.postMessage(d);
+  } catch (e) {
+    console.log('no worklet, the sound is calculated in the page', e);
+    node = audio.createScriptProcessor(1024, 0, 2);
+    const host = new Host(options, receive);
+    node.onaudioprocess = (ev) => host.process(ev.outputBuffer.getChannelData(0), ev.outputBuffer.getChannelData(1));
+    send = (d) => host.receive(d);
+  }
+  node.connect(audio.destination);
+  await audio.resume();
+}
+const run = (files) => start(files).catch((e) => say('Could not start: ' + e));
+$('start').onclick = () => { $('start').firstChild.data = 'Loading'; run(); };
+
+$('erase').onclick = async () => {
+  if ($('erase').dataset.sure) {
+    delete $('erase').dataset.sure;
+    $('erase').textContent = 'Start over with an empty card';
+    await store((s) => s.clear());
+    say('New card.');
+    $('erase').blur();
+    run({ dirs: [], files: [] });
+  } else {
+    $('erase').dataset.sure = 1;
+    $('erase').textContent = 'Really delete all kits and patterns in this page?';
+  }
+};
+$('card').onclick = () => $('folder').click();
+// the LXR's file system has short names (8.3) only
+function shortName(name, used) {
+  const dot = name.lastIndexOf('.');
+  let base = (dot > 0 ? name.slice(0, dot) : name).toUpperCase(), end = dot > 0 ? name.slice(dot + 1).toUpperCase().slice(0, 3) : '';
+  const clean = base.replace(/[^A-Z0-9_\-!#$%&'()@^`{}~]/g, '');
+  const make = (b) => end ? b + '.' + end : b;
+  let out = make(clean);
+  if (clean !== base || clean.length > 8)
+    for (let i = 1; used.has(out = make(clean.slice(0, i > 9 ? 5 : 6) + '~' + i)); i++);
+  used.add(out);
+  return out;
+}
+$('folder').onchange = async () => {
+  const list = [...$('folder').files];
+  $('folder').value = '';
+  $('card').blur();
+  const tree = { dirs: [], files: [] }, names = new Map([['', { path: '', used: new Set() }]]);
+  let size = 0, skipped = 0;
+  for (const f of list) {
+    const parts = f.webkitRelativePath.split('/').slice(1);	// without the chosen folder itself
+    if (parts.some((p) => p.startsWith('.')) || /\.img$/i.test(f.name)) continue;
+    if (size + f.size > 12e6) { skipped++; continue; }
+    size += f.size;
+    let key = '';
+    for (let i = 0; i < parts.length; i++) {
+      const above = names.get(key);
+      key += '/' + parts[i];
+      if (names.has(key)) continue;
+      const path = above.path + '/' + shortName(parts[i], above.used);
+      names.set(key, { path, used: new Set() });
+      if (i < parts.length - 1) tree.dirs.push(path);
+      else tree.files.push([path, new Uint8Array(await f.arrayBuffer())]);
+    }
+  }
+  if (!tree.dirs.some((d) => /^\/PROJ\d\d$/.test(d))) { say('No projects (folders proj00, proj01 ...) in there. Choose the card itself or a copy of all its files.'); return; }
+  say(tree.files.length + ' files loaded into this page.' + (skipped ? ' ' + skipped + ' did not fit (long samples).' : ''));
+  run(tree);
+};
+
+const fit = () => { panel.style.transform = `scale(${$('fit').clientWidth / 1200})`; };
+addEventListener('resize', fit);
+fit();
+</script>
+</body>
+</html>
