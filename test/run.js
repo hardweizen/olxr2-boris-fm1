@@ -209,7 +209,8 @@ const tests = {
       const peaks = [];
       for (let p = 0; p < 5; p++) { peaks.push(m.run(1).toFixed(3)); m.turn(KNOB1, 31); }
       console.log('    ' + waves[w][0].padEnd(14) + peaks.join(' '));
-      assert(peaks.every((x) => x > 0.05), waves[w][0]);
+      // some cycles of the crackle are nearly empty on purpose
+      assert(peaks.every((x) => x > (waves[w][0].includes('CRACK') ? 0.005 : 0.05)) && Math.max(...peaks) > 0.05, waves[w][0]);
       seen.add(m.bottom().slice(12));
       m.turn(KNOB1 + 3, 1);
     }
@@ -224,6 +225,17 @@ const tests = {
     assert.equal(own.boot(null, 1, waves), 0);
     own.path('/WAVETA~1/' + waves[1][0]);
     assert.notEqual(own.x.transfer_exists(), 1);
+  },
+  'the organ of 0.8 is replaced on a card that has it'() {
+    const old = new Machine(wasm);
+    old.format();
+    old.mkdir('/WAVETA~1');
+    for (const [name, data] of waves) if (name !== '02-CRACK.WAV') old.addFile('/WAVETA~1/' + name, data);
+    old.addFile('/WAVETA~1/02-ORGAN.WAV', new Uint8Array(42674));
+    assert.equal(old.boot(null, 1, waves), 0);
+    const has = (name) => { old.path('/WAVETA~1/' + name); return old.x.transfer_exists(); };
+    assert.equal(has('02-ORGAN.WAV'), 0);
+    assert(waves.every(([name]) => has(name)));
   },
   'the card keeps pattern and kit'() {
     const m = machine();

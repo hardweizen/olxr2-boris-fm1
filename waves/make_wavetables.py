@@ -6,7 +6,7 @@
 16 bit mono WAV, 2048 samples per cycle. The LXR stores 512 points of each cycle (1 KB). Rules for all of them:
 - no harmonic above 240: more would fold back when 2048 samples become 512
 - each harmonic is a sine that starts at 0, with the same sign in all cycles of a file: neighbouring cycles can be mixed
-  without losing anything, and a note starts without a click (hard sync and dirt keep their own phases)
+  without losing anything, and a note starts without a click (hard sync, dirt and crackle keep their own phases)
 Needs numpy.
 """
 import sys, wave
@@ -86,7 +86,7 @@ def vowels(num=33):
 
 
 def organ():
-    """one more drawbar per cycle: 8' 4' 2 2/3' 2' 1 3/5' 1 1/3' 1', then overdrive. 16' is the sub octave of the LXR"""
+    """(replaced by crackle, not written any more) one more drawbar per cycle: 8' 4' 2 2/3' 2' 1 3/5' 1 1/3' 1', then overdrive. 16' is the sub octave of the LXR"""
     bars = [(1, 1), (2, .9), (3, .8), (4, .75), (5, .5), (6, .5), (8, .6)]
     amps = np.zeros((len(bars), TOP))
     for i in range(len(bars)):
@@ -141,11 +141,68 @@ def dirt(num=25):
     return out
 
 
+def crackle():
+    """four kinds with 12 cycles each: record, scratched record, bad cable, sparks. Every cycle has its clicks at other
+    places and some are nearly empty, so an LFO with random steps on the position makes it irregular"""
+    rng = np.random.default_rng(33)
+    noise = lambda n: rng.standard_normal(n)
+
+    def add(x, at, y):
+        np.add.at(x, (int(at) + np.arange(len(y))) % SIZE, y)
+
+    def tick(x, size, width):           # a grain of dust: a short push and its swing back
+        t = np.arange(int(width * 14))
+        add(x, rng.uniform(0, SIZE), rng.choice([-1, 1]) * size * np.exp(-t / width / 1.7) * np.cos(np.pi * t / width / 1.6))
+
+    def hiss(size, smooth):
+        y = np.convolve(np.tile(noise(SIZE), 2), np.hanning(smooth), "same")[SIZE // 2:SIZE // 2 + SIZE]
+        return size * y / y.std()
+
+    out = []
+    for i in range(12):                 # record: 0 to 3 ticks, seldom a loud one
+        x = hiss(0.006, 24)
+        for _ in range([0, 1, 2, 0, 1, 3, 0, 2, 1, 0, 1, 2][i]):
+            tick(x, min(1, 0.12 * np.exp(0.9 * abs(rng.standard_normal()) * 1.4)), rng.uniform(5, 11))
+        out.append(x)
+    for i in range(12):                 # scratched: more of them, every third cycle a pop with a thump
+        x = hiss(0.012, 16)
+        for _ in range(rng.integers(3, 9)):
+            tick(x, min(0.8, 0.1 * np.exp(1.1 * abs(rng.standard_normal()))), rng.uniform(4, 14))
+        if i % 3 == 1:
+            t = np.arange(900)
+            at = rng.uniform(0, SIZE)
+            add(x, at, 0.75 * np.exp(-t / 170) * np.sin(2 * np.pi * t / 620 * np.exp(-t / 900)))
+            add(x, at, 0.5 * np.exp(-np.arange(60) / 9.) * noise(60))
+        out.append(x)
+    for i in range(12):                 # cable: the contact opens and closes, each time with a bang that dies away
+        x = hiss(0.004, 8)
+        if i % 4 != 3:
+            at = rng.uniform(0, SIZE)
+            for _ in range(rng.integers(2, 7)):
+                t = np.arange(rng.integers(30, 420))
+                y = rng.choice([-1, 1]) * rng.uniform(0.4, 1) * np.exp(-t / rng.uniform(60, 260))
+                add(x, at, y * (1 + 0.25 * noise(len(t)) * (t < 90)))
+                at += len(t) * rng.uniform(0.2, 1.3)
+        out.append(x)
+    for i in range(12):                 # sparks: bursts of dense, sharp needles
+        x = hiss(0.015, 6)
+        for _ in range(1 + i % 3):
+            length = rng.uniform(150, 800)
+            at = rng.uniform(0, SIZE)
+            for k in range(int(length / 14)):
+                add(x, at + rng.uniform(0, length), rng.choice([-1, 1]) * rng.uniform(0.15, 0.9) * np.array([.5, 1, 1, 1, .5, -.4, -.6, -.4, -.2]))
+        out.append(x)
+    out = np.array([limit(np.tanh(1.3 * x)) for x in out])
+    return out * 0.94 / np.abs(out).max()
+
+
 def main():
     folder = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
     folder.mkdir(parents=True, exist_ok=True)
-    for name, make in (("01-VOWEL", vowels), ("02-ORGAN", organ), ("03-HSYNC", hard_sync), ("04-GLASS", glass), ("05-DIRT", dirt)):
-        x = level(make())
+    for name, make in (("01-VOWEL", vowels), ("02-CRACK", crackle), ("03-HSYNC", hard_sync), ("04-GLASS", glass), ("05-DIRT", dirt)):
+        x = make()
+        if make is not crackle:
+            x = level(x)
         with wave.open(str(folder / (name + ".WAV")), "wb") as w:
             w.setnchannels(1)
             w.setsampwidth(2)

@@ -16,9 +16,16 @@ class Machine {
   // come with it, for a card without a folder of its own
   boot(sectors, seed, waves) {
     if (sectors) for (const [n, data] of sectors) this.bytes(this.x.disk_data() + n * 512, 512).set(data);
-    if (waves && waves.length && this.x.disk_lacksWaves()) {
-      this.mkdir('/WAVETA~1');
-      for (const [name, data] of waves) this.addFile('/WAVETA~1/' + name, data);
+    if (waves && waves.length) {
+      let add = this.x.disk_lacksWaves();
+      if (add) this.mkdir('/WAVETA~1');
+      // 0.8 came with an organ in place of the crackle
+      this.path('/WAVETA~1/02-ORGAN.WAV');
+      if (this.x.transfer_remove(42674)) add = 1;
+      for (const [name, data] of add ? waves : []) {
+        this.path('/WAVETA~1/' + name);
+        if (!this.x.transfer_exists()) this.addFile('/WAVETA~1/' + name, data);
+      }
     }
     return this.x.boot(seed >>> 0);
   }

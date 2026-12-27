@@ -224,6 +224,12 @@ EXPORT("transfer_exists") int web_exists(void)
 	FILINFO info;
 	return f_stat(transferPath, &info) == FR_OK;
 }
+/** deletes the file if it has this size. Returns 1 if it did */
+EXPORT("transfer_remove") int web_remove(uint32_t size)
+{
+	FILINFO info;
+	return f_stat(transferPath, &info) == FR_OK && info.fsize == size && f_unlink(transferPath) == FR_OK;
+}
 EXPORT("transfer_open") int web_open(void)	{ return f_open(&transferFile, transferPath, FA_CREATE_ALWAYS | FA_WRITE); }
 EXPORT("transfer_write") int web_write(uint32_t size)
 {
