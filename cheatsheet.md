@@ -1,4 +1,4 @@
-# Cheat sheet: OLXR2+boris for the FM-1 0.1
+# Cheat sheet: OLXR2+boris for the FM-1 0.2
 
 Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsheet.md). Here is where it is on the FM-1.
 
@@ -44,7 +44,7 @@ Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsh
 | hold any button | right click; click it again to let go |
 | steps 1-8, 9-16 | keys Q to I, A to K |
 | voices 1-7 | keys 1 to 7 |
-| SHIFT, LOAD | Shift, L |
+| SHIFT, LOAD | Shift, L: a short press holds them until the next button |
 | SELECT, PUSH | arrow keys up and down, Enter |
 | PLAY, REC | space bar, Backspace |
 | BAR -, BAR + | arrow keys left and right |

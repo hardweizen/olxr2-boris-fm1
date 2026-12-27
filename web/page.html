@@ -63,7 +63,7 @@ table { border-collapse: collapse; } td { padding: 2px 16px 2px 0; vertical-alig
 <tr><td>Hold any button</td><td>right click; click it again to let go</td></tr>
 <tr><td>Steps 1-8, 9-16</td><td>keys Q to I, keys A to K</td></tr>
 <tr><td>Voices 1-7</td><td>keys 1 to 7</td></tr>
-<tr><td>SHIFT, LOAD</td><td>Shift, L (hold them)</td></tr>
+<tr><td>SHIFT, LOAD</td><td>Shift, L: press briefly, they stay down until the next button. Holding works too, but many computers block the touchpad while a key is down</td></tr>
 <tr><td>SELECT, PUSH</td><td>arrow keys up and down, Enter</td></tr>
 <tr><td>PLAY, REC</td><td>space bar, Backspace</td></tr>
 <tr><td>BAR - and BAR +</td><td>arrow keys left and right</td></tr>
@@ -110,6 +110,10 @@ const LOAD = KEY0 + 17, SAVE = 5, PUSH = KEY0 + 25, COPY = 13, STICKY = [OCT_DOW
 
 function press(b, down) {
   if (b.down === down) return;
+  if (down) {
+    b.others = false;
+    for (const o of buttons) if (o.down) o.others = true;	// something else is pressed while o is down
+  }
   b.down = down;
   b.e.classList.toggle('down', down);
   send({ button: b.id, pressed: down });
@@ -121,6 +125,8 @@ function released(b) {	// the button after a click on SHIFT, LOAD or SAVE lets g
   if (b.id === COPY) return;	// SHIFT + COPY (clear) goes on with SHIFT
   for (const s of STICKY) if (s !== b.id && buttons[s].held && buttons[s].once) letGo(buttons[s]);
 }
+// SHIFT, LOAD and SAVE stay down after a click or a short key press on them alone
+function lifted(b) { if (STICKY.includes(b.id) && !b.others) hold(b, true); else released(b); }
 for (const b of buttons) {
   b.e.oncontextmenu = (e) => e.preventDefault();
   b.e.onpointerdown = (e) => {
@@ -129,14 +135,10 @@ for (const b of buttons) {
     if (e.button === 2) { hold(b, false); b.skip = true; return; }
     b.e.setPointerCapture(e.pointerId);
     b.skip = false;
-    b.others = false;
-    for (const o of buttons) if (o.down) o.others = true;	// something else is pressed while o is down
     press(b, true);
   };
   b.e.onpointerup = b.e.onpointercancel = () => {
-    if (b.skip || !b.down) return;
-    if (STICKY.includes(b.id) && !b.others) { hold(b, true); return; }
-    released(b);
+    if (!b.skip && b.down) lifted(b);
   };
 }
 
@@ -193,9 +195,12 @@ addEventListener('keydown', (e) => {
   const id = KEYS[e.code];
   if (id === undefined) return;
   e.preventDefault();
-  if (!e.repeat) press(buttons[id], true);
+  if (e.repeat) return;
+  const b = buttons[id];
+  b.key = !b.held;	// pressing it again lets go
+  if (b.held) letGo(b); else press(b, true);
 });
-addEventListener('keyup', (e) => { const id = KEYS[e.code]; if (id !== undefined && buttons[id].down && !buttons[id].held) released(buttons[id]); });
+addEventListener('keyup', (e) => { const id = KEYS[e.code]; if (id !== undefined && buttons[id].key && buttons[id].down && !buttons[id].held) lifted(buttons[id]); });
 addEventListener('blur', () => { for (const b of buttons) if (b.down) letGo(b); });
 
 // ---------------------------------------------------------------- the card, kept by the browser
