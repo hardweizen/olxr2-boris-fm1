@@ -67,6 +67,7 @@ table { border-collapse: collapse; } td { padding: 2px 16px 2px 0; vertical-alig
 <tr><td>SELECT, PUSH</td><td>arrow keys up and down, Enter. After PUSH, up raises the value</td></tr>
 <tr><td>PLAY, REC</td><td>space bar, Backspace</td></tr>
 <tr><td>Sound pages</td><td>Shift + O (OSC), A (AEG), M (MOD), G (FM), F (FILTER), L (LFO), X (MIX); again for the next screen</td></tr>
+<tr><td>PERF, VOICE</td><td>P, V. Shift + P: track settings, random and Mikado; Shift + V: step menu</td></tr>
 <tr><td>KIT, MORPH, SONG ...</td><td>press Shift briefly, then the key of the step, e.g. Shift, then F for CONFIG</td></tr>
 <tr><td>Selected setting</td><td>arrow keys left and right: turn its knob</td></tr>
 <tr><td>BAR - and BAR +</td><td>Shift + arrow keys left and right</td></tr>
@@ -189,7 +190,7 @@ for (const [name, x, y, use, id] of knobs) {
 }
 
 // ---------------------------------------------------------------- keyboard
-const KEYS = { ShiftLeft: OCT_DOWN, ShiftRight: OCT_DOWN, KeyL: LOAD, Enter: PUSH, Space: 10, Backspace: 11 };
+const KEYS = { ShiftLeft: OCT_DOWN, ShiftRight: OCT_DOWN, KeyL: LOAD, KeyP: 7, KeyV: 6, Enter: PUSH, Space: 10, Backspace: 11 };
 const BAR_DOWN = KEY0 + 20, BAR_UP = KEY0 + 22, SELECTED = 7, CURSOR = 8;
 'QWERTYUIASDFGHJK'.split('').forEach((c, i) => { KEYS['Key' + c] = KEY0 + WHITE[i]; });
 [1, 3, 5, 8, 10, 13, 15].forEach((k, i) => { KEYS['Digit' + (i + 1)] = KEY0 + k; });
