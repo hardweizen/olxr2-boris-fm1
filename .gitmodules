@@ -1,0 +1,6 @@
+[submodule "lxr"]
+	path = lxr
+	url = https://github.com/hardweizen/olxr2-boris
+[submodule "fm1-base"]
+	path = fm1-base
+	url = https://github.com/charlesvestal/fm1-base

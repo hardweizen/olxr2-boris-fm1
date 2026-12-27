@@ -1,0 +1,38 @@
+# Copyright, licences and trademarks
+
+OLXR2+boris for the FM-1 is a **modified version** of the LXR firmware, Copyright (C) 2012-2026 Erica Synths, by way of
+[OpenElixir-02](https://github.com/tunefish777/openelixir-02) and OLXR2+boris. It is not official firmware of Erica Synths or M-VAVE and
+not approved by or affiliated with either. "LXR" and "Erica Synths" are names of Erica Synths, "FM-1" is a product of M-VAVE; they are
+used here only to say what this firmware is based on and what it runs on.
+
+The files of this repository are free software under the GNU General Public License version 3 (GPL-3.0-only), see [LICENSE](LICENSE),
+without any warranty.
+
+| Part | Licence |
+|---|---|
+| `lxr/` (submodule), the LXR firmware OLXR2+boris | GPL-3.0-only with additional terms and third-party parts, see its `NOTICE.md` |
+| `fm1-base/` (submodule), hardware layer of the FM-1 | MPL-2.0 and others, see its `LICENSING.md` |
+| `src/font.h`, display font from [luma.core](https://github.com/rm-hull/luma.core) | MIT, below |
+
+The MIT License (MIT)
+---------------------
+
+Copyright (c) 2017-2026 Richard Hull and contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
