@@ -16,13 +16,8 @@ static uint8_t fm1_subPage(void)	{ return (menuIndex & MASK_PAGE) >> PAGE_SHIFT;
 static uint8_t fm1_isSecondScreen(void)	{ return (menuIndex & MASK_PARAMETER) > 3; }
 static uint8_t fm1_isVoicePage(void)	{ return menu_activePage <= VOICE7_PAGE; }
 
-uint8_t fm1_menuLayout(void)
+static uint8_t fm1_pageLayout(void)
 {
-	if(display_needs_clear_all || display_needs_refresh || display_refresh_state != 0)
-		return FM1_LAYOUT_WAIT;
-	//something wrote past the menu ("Loading Project")
-	if(!lcd_process_display_interrupt || memcmp(fm1_lcd[0], editDisplayBuffer[0], 16) || memcmp(fm1_lcd[1], editDisplayBuffer[1], 16))
-		return FM1_LAYOUT_TEXT;
 	if(menu_activePage == LOAD_PAGE || menu_activePage == SAVE_PAGE || menu_activePage == VOICE_LOAD_PAGE
 			|| (menu_activePage >= PATTERN_LOAD_PAGE && menu_activePage <= SONG_MODE_PAGE)
 			|| copyClear_showClearMenu == 1 || engineMenu_shown || buttonHandler_shownPerfEffect())
@@ -32,6 +27,21 @@ uint8_t fm1_menuLayout(void)
 	if(editModeActive)
 		return streamBrowser_isFor(menu_activeParameterNumber()) ? FM1_LAYOUT_TEXT : FM1_LAYOUT_EDIT;
 	return FM1_LAYOUT_COLUMNS;
+}
+
+uint8_t fm1_menuSelectedKnob(void)
+{
+	return fm1_pageLayout() == FM1_LAYOUT_COLUMNS || buttonHandler_shownPerfEffect() ? menuIndex & 3 : FM1_NO_KNOB;
+}
+
+uint8_t fm1_menuLayout(void)
+{
+	if(display_needs_clear_all || display_needs_refresh || display_refresh_state != 0)
+		return FM1_LAYOUT_WAIT;
+	//something wrote past the menu ("Loading Project")
+	if(!lcd_process_display_interrupt || memcmp(fm1_lcd[0], editDisplayBuffer[0], 16) || memcmp(fm1_lcd[1], editDisplayBuffer[1], 16))
+		return FM1_LAYOUT_TEXT;
+	return fm1_pageLayout();
 }
 
 uint8_t fm1_menuIsKitList(void)

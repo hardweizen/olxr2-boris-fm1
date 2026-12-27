@@ -17,7 +17,8 @@ enum Fm1Button
 	FM1_KEY_0,					//the 27 keys follow, F3 to G5
 	FM1_NUM_BUTTONS = FM1_KEY_0 + 27
 };
-enum Fm1Encoder { FM1_ENC_SELECT, FM1_ENC_ALGORITHM, FM1_ENC_PRESETS, FM1_ENC_KNOB_1, FM1_NUM_ENCODERS = FM1_ENC_KNOB_1 + 4 };
+enum Fm1Encoder { FM1_ENC_SELECT, FM1_ENC_ALGORITHM, FM1_ENC_PRESETS, FM1_ENC_KNOB_1, FM1_NUM_ENCODERS = FM1_ENC_KNOB_1 + 4,
+	FM1_ENC_SELECTED = FM1_NUM_ENCODERS };	//not on the panel: the knob of the selected row, for a computer's arrow keys
 
 /* fm1_panel.c */
 void fm1_button(uint8_t button, uint8_t isPressed);
@@ -48,6 +49,9 @@ void fm1_menuHeader(char* line);
 /** the LXR's button for OSC: SELECT1, or SELECT5 for its last screen, CLICK */
 uint8_t fm1_menuOscButton(void);
 uint8_t fm1_menuIsKitList(void);
+/** 0..3: the knob of the selected setting. NO_KNOB: a list, or a setting opened with PUSH; there the encoder changes it */
+#define FM1_NO_KNOB 0xFF
+uint8_t fm1_menuSelectedKnob(void);
 /** 1 if a voice button now selects a voice (and doesn't mute or copy) */
 uint8_t fm1_menuVoicesSelect(void);
 #endif

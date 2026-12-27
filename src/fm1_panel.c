@@ -93,6 +93,11 @@ void fm1_encoder(uint8_t encoder, int8_t steps)
 {
 	if(steps == 0)
 		return;
+	if(encoder == FM1_ENC_SELECTED)
+	{
+		const uint8_t knob = fm1_menuSelectedKnob();
+		encoder = knob == FM1_NO_KNOB ? FM1_ENC_SELECT : (uint8_t)(FM1_ENC_KNOB_1 + knob);
+	}
 	if(encoder >= FM1_ENC_KNOB_1 && encoder < FM1_NUM_ENCODERS)
 	{
 		menu_parseKnobValue((uint8_t)(encoder - FM1_ENC_KNOB_1), steps);

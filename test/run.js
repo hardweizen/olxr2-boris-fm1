@@ -81,6 +81,22 @@ const tests = {
     m.tap(B.PUSH);
     assert.match(m.top(), /Coarse/);
   },
+  'the selected knob follows the menu, in lists it is the encoder'() {
+    const m = machine(), SELECTED = 7;
+    m.turn(SELECT, 1); m.turn(SELECT, 1);
+    const before = m.bottom();
+    m.turn(SELECTED, 1);
+    assert.equal(m.bottom().slice(0, 8), before.slice(0, 8));
+    assert.notEqual(m.bottom().slice(8, 11), before.slice(8, 11));
+    m.tap(B.PUSH);
+    const value = m.bottom();
+    m.turn(SELECTED, 1);
+    assert.notEqual(m.bottom(), value);
+    m.with(B.LOAD, step(8));
+    const kit = m.bottom();
+    m.turn(SELECTED, 1);
+    assert.notEqual(m.bottom(), kit);
+  },
   'every engine plays'() {
     // stream and wavetable need files, midi has no sound of its own
     const names = new Set();
