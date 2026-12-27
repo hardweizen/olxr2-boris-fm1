@@ -37,7 +37,7 @@
 #define SECTOR			512u
 
 //----------------------------------------------------------------------- registers, HAL
-__attribute__((aligned(32))) uint8_t fm1_periph[0x20000], fm1_ahb2[0x80000], fm1_core[0x10000];
+__attribute__((aligned(32))) uint8_t fm1_periph[0x40000], fm1_ahb2[0x80000], fm1_core[0x10000];
 __attribute__((aligned(32))) uint8_t fm1_waveFlash[SAMPLE_MEMORY_SIZE];
 uint32_t SystemCoreClock = 216000000;
 volatile uint32_t systick_ticks;
@@ -196,12 +196,34 @@ EXPORT("disk_format") int web_format(void)
 	const FRESULT res = f_mkfs("", FM_ANY, 0, work, sizeof(work));
 	return res != FR_OK ? (int)res : (int)mount();
 }
+/** mounts the disk, formats it if it is empty. Returns 1 if there is no folder "wavetable" on it */
+EXPORT("disk_lacksWaves") int web_lacksWaves(void)
+{
+	MX_FATFS_Init();
+	FRESULT res = mount();
+	if(res == FR_NO_FILESYSTEM)
+		res = (FRESULT)web_format();
+	DIR dir;
+	FILINFO info;
+	if(res != FR_OK || f_opendir(&dir, "/") != FR_OK)
+		return 0;
+	int lacks = 1;
+	while(lacks && f_readdir(&dir, &info) == FR_OK && info.fname[0])
+		lacks = !((info.fattrib & AM_DIR) && strncmp(info.fname, "WAVETA", 6) == 0);	//(as SampleMemory.c)
+	f_closedir(&dir);
+	return lacks;
+}
 static uint8_t transfer[65536];
 static char transferPath[128];
 static FIL transferFile;
 EXPORT("transfer_data") uint8_t* web_transferData(void)	{ return transfer; }
 EXPORT("transfer_path") char* web_transferPath(void)	{ return transferPath; }
 EXPORT("transfer_mkdir") int web_mkdir(void)	{ return f_mkdir(transferPath); }
+EXPORT("transfer_exists") int web_exists(void)
+{
+	FILINFO info;
+	return f_stat(transferPath, &info) == FR_OK;
+}
 EXPORT("transfer_open") int web_open(void)	{ return f_open(&transferFile, transferPath, FA_CREATE_ALWAYS | FA_WRITE); }
 EXPORT("transfer_write") int web_write(uint32_t size)
 {
@@ -241,6 +263,8 @@ EXPORT("boot") int web_boot(uint32_t seed)
 	//cables in both sockets of stereo output 1: the FM-1 has one stereo output, everything plays there
 	switch_l1_GPIO_Port->IDR |= switch_l1_Pin;
 	switch_r1_GPIO_Port->IDR |= switch_r1_Pin;
+	//one flash bank: otherwise the LXR loads no wavetables
+	FLASH->OPTCR |= FLASH_OPTCR_nDBANK;
 	//no faders: full volume
 	for(int i=0;i<6;i++)
 		adc_faderValues[i] = 1.f;

@@ -78,7 +78,7 @@ table { border-collapse: collapse; } td { padding: 2px 16px 2px 0; vertical-alig
 </script>
 <script>
 'use strict';
-const WASM = /*WASM*/, WORKLET = /*WORKLET*/;
+const WASM = /*WASM*/, WAVES = /*WAVES*/, WORKLET = /*WORKLET*/;
 const $ = (id) => document.getElementById(id), panel = $('panel');
 const say = (text) => { $('message').textContent = text; };
 
@@ -274,13 +274,17 @@ function receive(d) {
   if (d.failed) say('These files did not fit or could not be read: ' + d.failed.join(', '));
   if (d.error) say('The firmware has stopped: ' + d.error + '. Reload the page.');
 }
+function unpack(data) {
+  const packed = new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))]);
+  return new Response(packed.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
 async function start(files) {
   if (audio) { await audio.close(); audio = node = null; }
   audio = new AudioContext({ sampleRate: 44100, latencyHint: 'interactive' });
-  const stream = new Blob([Uint8Array.from(atob(WASM), (c) => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));
-  const wasm = await new Response(stream).arrayBuffer();
+  const wasm = await unpack(WASM), waves = [];
+  for (const [name, data] of WAVES) waves.push([name, new Uint8Array(await unpack(data))]);
   if (files) await store((s) => s.clear());
-  const options = { wasm, files, sectors: files ? null : await readCard(), seed: Date.now() % 0xFFFFFFFF, volume: volume * volume };
+  const options = { wasm, waves, files, sectors: files ? null : await readCard(), seed: Date.now() % 0xFFFFFFFF, volume: volume * volume };
   try {
     // from a file, a worklet loads from a data: address but not from a blob: one
     await audio.audioWorklet.addModule('data:text/javascript;base64,' + WORKLET);

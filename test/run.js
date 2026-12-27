@@ -9,9 +9,11 @@ const B = { OSC: 0, AEG: 1, FILTER: 4, SAVE: 5, VOICE: 6, PERF: 7, LFO: 8, MIX: 
 const step = (n) => 14 + WHITE[n - 1], voice = (n) => 14 + BLACK[n - 1];
 const SELECT = 0, ALGORITHM = 1, PRESETS = 2, KNOB1 = 3;
 
+const waves = fs.readdirSync(at('waves')).filter((f) => f.endsWith('.WAV')).sort().map((f) => [f, new Uint8Array(fs.readFileSync(at('waves/' + f)))]);
+
 function machine(sectors) {
   const m = new Machine(wasm);
-  assert.equal(m.boot(sectors, 1), 0, 'boot');
+  assert.equal(m.boot(sectors, 1, waves), 0, 'boot');
   const l = new Float32Array(441), r = new Float32Array(441);
   m.run = (seconds) => {
     let peak = 0;
@@ -127,7 +129,7 @@ const tests = {
     m.turn(CURSOR, -1); assert.equal(value(), start + 1);
   },
   'every engine plays'() {
-    // stream and wavetable need files, midi has no sound of its own
+    // stream needs files, midi has no sound of its own
     const names = new Set();
     for (let n = 0; n < 13; n++) {
       const m = machine();
@@ -142,7 +144,7 @@ const tests = {
       m.tap(B.PLAY);
       const peak = m.run(1);
       console.log('    ' + name.padEnd(10) + peak.toFixed(3));
-      if (!['stream', 'wavetable', 'midi'].includes(name)) assert(peak > 0.01, name + ' is silent');
+      if (!['stream', 'midi'].includes(name)) assert(peak > 0.01, name + ' is silent');
     }
     assert.equal(names.size, 13);
   },
@@ -188,6 +190,40 @@ const tests = {
       assert.equal(m.bottom(), value);
       assert.equal(dark(), 2, engine + ', released');
     }
+  },
+  'the wavetables that come with it are loaded and sound at every pos'() {
+    assert.equal(waves.length, 5);
+    const m = machine();
+    m.with(B.SHIFT, step(8));
+    for (let i = 0; i < 15; i++) m.turn(SELECT, -1);
+    for (let i = 0; i < 13 && !m.bottom().includes('[wavetable]'); i++) m.turn(SELECT, 1);
+    m.tap(B.PUSH);
+    m.run(0.1);
+    for (const s of [1, 5, 9, 13]) m.tap(step(s));
+    m.tap(B.PLAY);
+    assert.match(m.top(), /^pos sub swv wav/i);
+    const seen = new Set();
+    m.turn(KNOB1 + 3, -20);
+    for (let w = 0; w < 5; w++) {
+      m.turn(KNOB1, -127);
+      const peaks = [];
+      for (let p = 0; p < 5; p++) { peaks.push(m.run(1).toFixed(3)); m.turn(KNOB1, 31); }
+      console.log('    ' + waves[w][0].padEnd(14) + peaks.join(' '));
+      assert(peaks.every((x) => x > 0.05), waves[w][0]);
+      seen.add(m.bottom().slice(12));
+      m.turn(KNOB1 + 3, 1);
+    }
+    assert.equal(seen.size, 5);
+  },
+  'a wavetable folder of your own stays as it is'() {
+    const own = new Machine(wasm);
+    own.format();
+    own.mkdir('/WAVETA~1');
+    own.addFile('/WAVETA~1/MINE.WAV', waves[0][1]);
+    assert.equal(own.x.disk_lacksWaves(), 0);
+    assert.equal(own.boot(null, 1, waves), 0);
+    own.path('/WAVETA~1/' + waves[1][0]);
+    assert.notEqual(own.x.transfer_exists(), 1);
   },
   'the card keeps pattern and kit'() {
     const m = machine();

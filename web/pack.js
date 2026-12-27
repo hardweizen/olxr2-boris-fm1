@@ -7,11 +7,15 @@ const put = (page, mark, text) => {
 };
 const root = path.join(__dirname, '..');
 const wasm = zlib.gzipSync(fs.readFileSync(path.join(root, 'build/fm1.wasm')), { level: 9 }).toString('base64');
+// the wavetables that come with it
+const waves = fs.readdirSync(path.join(root, 'waves')).filter((f) => f.endsWith('.WAV')).sort()
+  .map((f) => [f, zlib.gzipSync(fs.readFileSync(path.join(root, 'waves', f)), { level: 9 }).toString('base64')]);
 const machine = read('machine.js');
 let page = read('page.html');
 page = put(page, '/*MACHINE*/', machine);
 page = put(page, '/*WORKLET*/', JSON.stringify(Buffer.from(machine + read('worklet.js')).toString('base64')));
 page = put(page, '/*WASM*/', JSON.stringify(wasm));
+page = put(page, '/*WAVES*/', JSON.stringify(waves));
 page = put(page, '%VERSION%', fs.readFileSync(path.join(root, 'VERSION'), 'utf8').trim());
 const out = path.join(root, 'build/olxr2-boris-fm1.html');
 fs.writeFileSync(out, page);

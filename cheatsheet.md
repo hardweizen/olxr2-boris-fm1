@@ -1,4 +1,4 @@
-# Cheat sheet: OLXR2+boris for the FM-1 0.7
+# Cheat sheet: OLXR2+boris for the FM-1 0.8
 
 Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsheet.md). Here is where it is on the FM-1.
 
@@ -39,6 +39,7 @@ Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsh
 
 | | |
 |---|---|
+| wavetables | five come with it, engine `wavetable`, `wav` 1-5: `01-VOWEL` u o a e i, `02-ORGAN` one drawbar after the other, `03-HSYNC` hard sync, `04-GLASS`, `05-DIRT`. `pos` moves through them. A folder `wavetable` on a card of your own replaces them |
 | Knobs | mouse wheel, or drag up and down |
 | SHIFT, LOAD, SAVE | a click holds them until the next button |
 | hold any button | right click; click it again to let go |

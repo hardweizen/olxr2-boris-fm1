@@ -83,6 +83,10 @@ extern uint8_t fm1_periph[], fm1_ahb2[], fm1_core[];
 #define DWT_BASE ((uint32_t)&fm1_core[0x1000])
 #undef CoreDebug_BASE
 #define CoreDebug_BASE ((uint32_t)&fm1_core[0xEDF0])
+/* no cache. (The header's own functions still have the addresses of the real registers) */
+#define SCB_InvalidateDCache_by_Addr(address, size) ((void)(address), (void)(size))
+#define SCB_CleanDCache_by_Addr(address, size) ((void)(address), (void)(size))
+#define SCB_CleanInvalidateDCache_by_Addr(address, size) ((void)(address), (void)(size))
 /* the flash sectors with the wavetables: an array too */
 #include "Soundengine/SampleMemory.h"
 extern uint8_t fm1_waveFlash[];

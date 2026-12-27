@@ -12,9 +12,14 @@ class Machine {
   }
   bytes(address, length) { return new Uint8Array(this.x.memory.buffer, address, length); }
 
-  // sectors: Map of number -> 512 bytes, as saved by takeChanges()
-  boot(sectors, seed) {
+  // sectors: Map of number -> 512 bytes, as saved by takeChanges(). waves: [name, bytes] of the wavetables that
+  // come with it, for a card without a folder of its own
+  boot(sectors, seed, waves) {
     if (sectors) for (const [n, data] of sectors) this.bytes(this.x.disk_data() + n * 512, 512).set(data);
+    if (waves && waves.length && this.x.disk_lacksWaves()) {
+      this.mkdir('/WAVETA~1');
+      for (const [name, data] of waves) this.addFile('/WAVETA~1/' + name, data);
+    }
     return this.x.boot(seed >>> 0);
   }
   format() { return this.x.disk_format(); }
@@ -85,7 +90,7 @@ class Host {
         for (const [path, data] of options.files.files) if (this.m.addFile(path, data)) failed.push(path);
         if (failed.length) post({ failed });
       }
-      error = error || this.m.boot(options.files ? null : options.sectors, options.seed);
+      error = error || this.m.boot(options.files ? null : options.sectors, options.seed, options.waves);
       if (error) throw new Error('disk error ' + error);
       this.m.volume = options.volume;
       post({ ready: true });
