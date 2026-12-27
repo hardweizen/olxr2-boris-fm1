@@ -3,7 +3,7 @@
 The drum machine firmware [OLXR2+boris](https://github.com/hardweizen/OLXR2-boris) for the Erica Synths LXR-02, on the M-VAVE FM-1. Same
 sound, same sequencer, same menus and as close to the original layout as the FM-1's panel allows.
 
-**State: version 0.3, browser only.** There is nothing to install on an FM-1 yet.
+**State: version 0.4, browser only.** There is nothing to install on an FM-1 yet.
 
 > Not official Erica Synths or M-VAVE firmware, and not affiliated with or approved by either.
 
@@ -42,6 +42,7 @@ shows in the browser.
 - No SD card on the FM-1. The browser version still has one in memory, so the engine `stream` is there too. It will be missing on the device.
 - 64 patterns in the browser, 32 planned for the device (memory).
 - One stereo output: everything plays there, whatever `out` says (`off` stays off).
+- The encoder goes round: after the last screen comes the first one.
 - No faders: all voices at full level, `vol` on the MIX page sets them.
 - No screensaver, no USB audio, no MIDI in the browser.
 

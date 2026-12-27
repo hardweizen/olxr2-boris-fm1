@@ -97,6 +97,35 @@ const tests = {
     m.turn(SELECTED, 1);
     assert.notEqual(m.bottom(), kit);
   },
+  'SELECT goes round all screens, forwards and backwards'() {
+    const m = machine(), CURSOR = 8;
+    const round = (name, least, limit = 60) => {
+      const seen = [m.top()], header = () => m.top().toLowerCase();
+      for (let i = 0; i < limit; i++) { m.turn(SELECT, 1); if (m.top() === seen[0]) break; seen.push(m.top()); }
+      assert.equal(m.top(), seen[0], name + ' does not come back');
+      const screens = new Set(seen.map((t) => t.toLowerCase())).size;
+      assert(screens >= least, name + ': only ' + screens + ' screens');
+      const back = [m.top()];
+      for (let i = 1; i < seen.length; i++) { m.turn(SELECT, -1); back.push(m.top()); }
+      assert.deepEqual(back.slice(1).reverse(), seen.slice(1), name + ' backwards');
+      console.log('    ' + name.padEnd(12) + screens + ' screens, ' + seen.length + ' settings');
+    };
+    round('OSC', 3);
+    m.tap(B.AEG); round('AEG', 1);
+    m.tap(B.MIX); round('MIX', 3);
+    m.tap(B.PERF); round('PERF', 3);
+    m.with(B.SHIFT, B.PERF); round('TRACK', 3);
+    m.with(B.SHIFT, step(15)); round('EFFECT', 4);
+    m.with(B.SHIFT, step(12)); round('CONFIG', 5);
+    for (let v = 4; v <= 7; v++) { m.tap(B.VOICE); m.tap(voice(v)); m.tap(B.OSC); round('OSC voice ' + v, 2); }
+    // the arrow keys: down is the next setting, but up the higher value
+    const first = m.top();
+    m.turn(CURSOR, 1); assert.notEqual(m.top(), first); m.turn(CURSOR, -1); assert.equal(m.top(), first);
+    m.turn(KNOB1, 1);
+    m.tap(B.PUSH);
+    const value = () => parseInt(m.bottom(), 10), start = value();
+    m.turn(CURSOR, -1); assert.equal(value(), start + 1);
+  },
   'every engine plays'() {
     // stream and wavetable need files, midi has no sound of its own
     const names = new Set();

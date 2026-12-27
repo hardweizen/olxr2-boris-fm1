@@ -98,6 +98,12 @@ void fm1_encoder(uint8_t encoder, int8_t steps)
 		const uint8_t knob = fm1_menuSelectedKnob();
 		encoder = knob == FM1_NO_KNOB ? FM1_ENC_SELECT : (uint8_t)(FM1_ENC_KNOB_1 + knob);
 	}
+	if(encoder == FM1_ENC_CURSOR)
+	{
+		if(fm1_menuIsValue())
+			steps = (int8_t)-steps;
+		encoder = FM1_ENC_SELECT;
+	}
 	if(encoder >= FM1_ENC_KNOB_1 && encoder < FM1_NUM_ENCODERS)
 	{
 		menu_parseKnobValue((uint8_t)(encoder - FM1_ENC_KNOB_1), steps);
@@ -123,7 +129,7 @@ void fm1_encoder(uint8_t encoder, int8_t steps)
 		return;
 	}
 	//SELECT, or the kit list by PRESETS: the LXR's encoder
-	menu_parseEncoder(steps, fm1_pushed);
+	fm1_menuEncoder(steps, fm1_pushed);
 }
 
 static uint8_t fm1_lxrLight(const uint8_t led)

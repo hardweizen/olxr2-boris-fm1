@@ -71,6 +71,83 @@ uint8_t fm1_menuOscButton(void)
 	return BUT_SELECT1;
 }
 
+uint8_t fm1_menuIsValue(void)
+{
+	return fm1_pageLayout() == FM1_LAYOUT_EDIT || menu_activePage == MENU_LAST_STEP_PAGE;
+}
+
+//the sub pages the encoder goes round in, in their order; returns how many
+static uint8_t fm1_round(uint8_t* subs)
+{
+	const uint8_t sub = fm1_subPage();
+	uint8_t num = 0;
+	if(fm1_isVoicePage() && (sub == OSC_SUB_PAGE || sub == CLICK_SUB_PAGE))
+	{
+		subs[num++] = OSC_SUB_PAGE;
+		subs[num++] = CLICK_SUB_PAGE;
+	}
+	else if(fm1_isVoicePage() && (sub == MIX_SUB_PAGE || sub == MIX_SUB_PAGE_2))
+	{
+		subs[num++] = MIX_SUB_PAGE;
+		subs[num++] = MIX_SUB_PAGE_2;
+	}
+	else if(menu_activePage == FX_MODE_PAGE)
+	{
+		subs[num++] = fxBus.fxType;
+		for(uint8_t i=FX_REVERB_SUB_PAGE;i<=FX_EQ_SUB_PAGE;i++)
+			subs[num++] = i;
+	}
+	else if(menu_hasScreenRow())
+		for(uint8_t i=0;menu_isScreen(i);i++)
+			subs[num++] = i;
+	else
+		subs[num++] = sub;
+	return num;
+}
+
+//the next setting behind (inc 1) or before (inc -1) this place; 8: none
+static uint8_t fm1_nextSetting(const uint8_t sub, int8_t parameter, const int8_t inc)
+{
+	const uint8_t* const texts = &menu_getPage(menu_activePage, sub)->top1;
+	for(parameter = (int8_t)(parameter + inc);parameter >= 0 && parameter < 8;parameter = (int8_t)(parameter + inc))
+		if(texts[parameter] != TEXT_EMPTY && texts[parameter] != TEXT_SKIP)
+			return (uint8_t)parameter;
+	return 8;
+}
+
+void fm1_menuEncoder(int8_t steps, const uint8_t isPushed)
+{
+	const uint8_t isQuestion = menu_activePage == MENU_MIDI_PAGE && !editModeActive && !engineMenu_shown && !copyClear_showClearMenu;
+	if(fm1_menuSelectedKnob() == FM1_NO_KNOB && !isQuestion)
+	{
+		menu_parseEncoder(steps, isPushed);
+		return;
+	}
+	const int8_t inc = steps > 0 ? 1 : -1;
+	const uint8_t before = menuIndex;
+	menu_parseEncoder(inc, isPushed);
+	if(menuIndex != before)
+		return;
+
+	//the LXR stops here
+	uint8_t subs[NUM_SUB_PAGES], place = 0;
+	const uint8_t num = fm1_round(subs);
+	while(place < num - 1 && subs[place] != fm1_subPage())
+		place++;
+	uint8_t parameter = fm1_nextSetting(subs[place], menuIndex & MASK_PARAMETER, inc);
+	for(uint8_t i=0;i<num && parameter == 8;i++)
+	{
+		place = (uint8_t)((place + num + inc) % num);
+		parameter = fm1_nextSetting(subs[place], inc > 0 ? -1 : 8, inc);
+	}
+	if(parameter == 8)
+		return;
+	menuIndex = (uint8_t)(subs[place] << PAGE_SHIFT | parameter);
+	if(fm1_isVoicePage())
+		led_setActiveSelectButton(menu_getSubPage());
+	menu_repaintAll();
+}
+
 static uint8_t fm1_screensOf(const uint8_t sub)
 {
 	return menu_isScreen(sub) ? (uint8_t)(1 + has2ndPage(sub)) : 0;

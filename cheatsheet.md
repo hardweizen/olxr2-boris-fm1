@@ -1,4 +1,4 @@
-# Cheat sheet: OLXR2+boris for the FM-1 0.3
+# Cheat sheet: OLXR2+boris for the FM-1 0.4
 
 Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsheet.md). Here is where it is on the FM-1.
 
@@ -23,7 +23,7 @@ Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsh
 
 | FM-1 | Does |
 |---|---|
-| SELECT | the LXR's encoder |
+| SELECT | the LXR's encoder. Other than there, the settings go round: after the last one of the last screen comes the first again, also backwards. On the OSC page CLICK is part of it |
 | KNOB 1-4 | rows 1-4 of the display |
 | PRESETS | opens the kit list (LOAD + KIT) and chooses |
 | ALGORITHM | voice 1-7. Does nothing on PERF, where the voice buttons mute |
@@ -45,7 +45,7 @@ Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsh
 | steps 1-8, 9-16 | keys Q to I, A to K |
 | voices 1-7 | keys 1 to 7 |
 | SHIFT, LOAD | Shift, L: a short press holds them until the next button |
-| SELECT, PUSH | arrow keys up and down, Enter |
+| SELECT, PUSH | arrow keys up and down, Enter. After PUSH, up raises the value |
 | PLAY, REC | space bar, Backspace |
 | knob of the selected setting | arrow keys left and right. In lists and after PUSH they work like SELECT |
 | BAR -, BAR + | Shift + arrow keys left and right. SHIFT + BAR + for the track length: with the mouse |
