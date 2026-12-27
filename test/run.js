@@ -146,6 +146,49 @@ const tests = {
     }
     assert.equal(names.size, 13);
   },
+  'a held step gets its own value, also with an LFO on the same setting'() {
+    // VA comes with an LFO on its filter
+    for (const engine of ['', 'VA']) {
+      const m = machine();
+      m.tap(voice(3));
+      if (engine) {
+        m.with(B.SHIFT, step(8));
+        for (let i = 0; i < 15; i++) m.turn(SELECT, -1);
+        for (let i = 0; i < 13 && !m.bottom().includes('[' + engine + ']'); i++) m.turn(SELECT, 1);
+        m.tap(B.PUSH);
+      }
+      for (const s of [1, 5, 9, 13]) m.tap(step(s));
+      m.tap(B.FILTER);
+      assert.match(m.top(), /^frq/i);
+      const value = m.bottom();
+      m.tap(B.PLAY);
+      m.run(2);
+      // a dark hit is the one of step 5: once in 4, whether the button is held or not
+      const dark = () => {
+        const hits = [];
+        for (let i = 0; i < 8; i++) {
+          let energy = 0, change = 0, last = 0;
+          const l = new Float32Array(441), r = new Float32Array(441);
+          for (let k = 0; k < 50; k++) {
+            m.render(l, r);
+            for (const v of l) { energy += v * v; change += (v - last) ** 2; last = v; }
+          }
+          hits.push(Math.sqrt(change / energy));
+        }
+        const usual = hits.slice().sort()[4];
+        return hits.filter((h) => h < 0.6 * usual).length;
+      };
+      m.x.button(step(5), 1);
+      m.run(1);
+      m.turn(KNOB1, -100);
+      m.run(1.95);
+      assert.equal(dark(), 2, engine + ', held');
+      m.x.button(step(5), 0);
+      m.run(2);
+      assert.equal(m.bottom(), value);
+      assert.equal(dark(), 2, engine + ', released');
+    }
+  },
   'the card keeps pattern and kit'() {
     const m = machine();
     const card = new Map(m.takeChanges());
