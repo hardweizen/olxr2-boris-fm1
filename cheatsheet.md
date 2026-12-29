@@ -1,4 +1,4 @@
-# Cheat sheet: OLXR2+boris for the FM-1 0.10
+# Cheat sheet: OLXR2+boris for the FM-1 0.11
 
 Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsheet.md). Here is where it is on the FM-1.
 
@@ -47,14 +47,16 @@ Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsh
 | wavetables | five come with it, engine `wavetable`, `wav` 1-5: `01-VOWEL` u o a e i, `02-CRACK` crackle: record, scratched record, cable, sparks, `03-HSYNC` hard sync, `04-GLASS`, `05-DIRT`. `pos` moves through them. A folder `wavetable` on a card of your own replaces them |
 | Knobs | mouse wheel, or drag up and down |
 | SHIFT, LOAD, SAVE | a click holds them until the next button |
+| COPY | a click holds it until source and target voice are chosen, or until BAR +. Click it again to let go |
 | hold any button | right click; click it again to let go |
 | steps 1-8, 9-16 | keys Q to I, A to K |
 | voices 1-7 | keys 1 to 7 |
 | SHIFT, LOAD | Shift, L: a short press holds them until the next button |
 | SELECT, PUSH | arrow keys up and down, Enter. After PUSH, up raises the value |
 | PLAY, REC | space bar, Backspace |
-| OSC, AEG, MOD, FM, FILTER, LFO, MIX | Shift + O, A, M, G, F, L, X; again for the next screen |
-| PERF, VOICE | P, V. Shift + P: track settings, again for random settings and Mikado. Shift + V: step menu |
+| OSC, AEG, MOD, FM, FILTER, LFO, MIX, VOICE, PERF | Shift + O, A, M, G, F, L, X, V, P; again for the next screen |
+| SAVE, COPY | . and +: a short press holds them as a click does |
+| SHIFT + PERF, VOICE, COPY | press Shift briefly and let go, then P (track settings, again for random settings and Mikado), V (step menu), + (clear menu) |
 | SHIFT + step (KIT, MORPH, SONG ...) | press Shift briefly, then the key of the step |
 | knob of the selected setting | arrow keys left and right. In lists and after PUSH they work like SELECT |
 | BAR -, BAR + | Shift + arrow keys left and right. SHIFT + BAR + for the track length: with the mouse |

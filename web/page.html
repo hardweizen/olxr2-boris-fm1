@@ -80,15 +80,16 @@ table { border-collapse: collapse; } td { padding: 2px 16px 2px 0; vertical-alig
 <table>
 <tr><td>Knobs</td><td>mouse wheel, or drag up and down</td></tr>
 <tr><td>SHIFT, LOAD, SAVE</td><td>click: held down until the next button. Example: click LOAD, then step 8 (KIT)</td></tr>
+<tr><td>COPY</td><td>click: held down until source and target voice are chosen, or BAR + is pressed; click it again to let go</td></tr>
 <tr><td>Hold any button</td><td>right click; click it again to let go</td></tr>
 <tr><td>Steps 1-8, 9-16</td><td>keys Q to I, keys A to K</td></tr>
 <tr><td>Voices 1-7</td><td>keys 1 to 7</td></tr>
 <tr><td>SHIFT, LOAD</td><td>Shift, L: press briefly, they stay down until the next button. Holding works too, but many computers block the touchpad while a key is down</td></tr>
 <tr><td>SELECT, PUSH</td><td>arrow keys up and down, Enter. After PUSH, up raises the value</td></tr>
 <tr><td>PLAY, REC</td><td>space bar, Backspace</td></tr>
-<tr><td>Sound pages</td><td>Shift + O (OSC), A (AEG), M (MOD), G (FM), F (FILTER), L (LFO), X (MIX); again for the next screen</td></tr>
-<tr><td>PERF, VOICE</td><td>P, V. Shift + P: track settings, random and Mikado; Shift + V: step menu</td></tr>
-<tr><td>KIT, MORPH, SONG ...</td><td>press Shift briefly, then the key of the step, e.g. Shift, then F for CONFIG</td></tr>
+<tr><td>Pages</td><td>hold Shift and press O (OSC), A (AEG), M (MOD), G (FM), F (FILTER), L (LFO), X (MIX), V (VOICE), P (PERF); again for the next screen</td></tr>
+<tr><td>SAVE, COPY</td><td>. and +: press briefly, they stay down as after a click. Example: . then I for KIT</td></tr>
+<tr><td>The synth's SHIFT</td><td>press Shift briefly and let go, then the other key: F for CONFIG, V for the step menu, P for track settings, random and Mikado, + for the clear menu</td></tr>
 <tr><td>Selected setting</td><td>arrow keys left and right: turn its knob</td></tr>
 <tr><td>BAR - and BAR +</td><td>Shift + arrow keys left and right</td></tr>
 </table></details>
@@ -146,11 +147,17 @@ function hold(b, once) { b.held = true; b.once = once; b.e.classList.add('held')
 function letGo(b) { b.held = false; b.e.classList.remove('held'); press(b, false); }
 function released(b) {	// the button after a click on SHIFT, LOAD or SAVE lets go of that one
   press(b, false);
+  const copy = buttons[COPY];
+  if (b !== copy && copy.held && copy.once && (!b.e.classList.contains('v') || ++copy.voices === 2)) letGo(copy);	// source and target
   if (b.id === COPY) return;	// SHIFT + COPY (clear) goes on with SHIFT
   for (const s of STICKY) if (s !== b.id && buttons[s].held && buttons[s].once) letGo(buttons[s]);
 }
-// SHIFT, LOAD and SAVE stay down after a click or a short key press on them alone
-function lifted(b) { if (STICKY.includes(b.id) && !b.others) hold(b, true); else released(b); }
+// SHIFT, LOAD, SAVE and COPY stay down after a click or a short key press on them alone
+function lifted(b) {
+  if (b.others || !(STICKY.includes(b.id) || b.id === COPY && !buttons[OCT_DOWN].down)) { released(b); return; }
+  b.voices = 0;
+  hold(b, true);
+}
 for (const b of buttons) {
   b.e.oncontextmenu = (e) => e.preventDefault();
   b.e.onpointerdown = (e) => {
@@ -214,13 +221,20 @@ const KEYS = { ShiftLeft: OCT_DOWN, ShiftRight: OCT_DOWN, KeyL: LOAD, KeyP: 7, K
 const BAR_DOWN = KEY0 + 20, BAR_UP = KEY0 + 22, SELECTED = 7, CURSOR = 8;
 'QWERTYUIASDFGHJK'.split('').forEach((c, i) => { KEYS['Key' + c] = KEY0 + WHITE[i]; });
 [1, 3, 5, 8, 10, 13, 15].forEach((k, i) => { KEYS['Digit' + (i + 1)] = KEY0 + k; });
-const PAGES = { KeyO: 0, KeyA: 1, KeyM: 2, KeyG: 3, KeyF: 4, KeyL: 8, KeyX: 9 };	// with Shift: OSC, AEG, MOD, FM, FILTER, LFO, MIX
+const PAGES = { KeyO: 0, KeyA: 1, KeyM: 2, KeyG: 3, KeyF: 4, KeyL: 8, KeyX: 9, KeyV: 6, KeyP: 7  };	// with Shift
+// + and . are on other keys in every country, on some with Shift
+const symbols = {};
+function symbol(e) {
+  if (e.key === '+' || e.code === 'NumpadAdd' || e.code === 'Equal' && e.key === '=') return COPY;
+  if (e.key === '.' || e.code === 'NumpadDecimal') return SAVE;
+  return undefined;
+}
 // a button on its own although the computer's Shift key also holds SHIFT
 function withoutShift(b) {
   const shift = buttons[OCT_DOWN];
   if (shift.down) send({ button: OCT_DOWN, pressed: false });
   press(b, true);
-  press(b, false);
+  released(b);
   if (shift.held && shift.once) letGo(shift);
   else if (shift.down) send({ button: OCT_DOWN, pressed: true });
 }
@@ -241,15 +255,19 @@ addEventListener('keydown', (e) => {
     if (!e.repeat) withoutShift(buttons[PAGES[e.code]]);
     return;
   }
-  const id = KEYS[e.code];
+  const id = KEYS[e.code] ?? symbol(e);
   if (id === undefined) return;
   e.preventDefault();
   if (e.repeat) return;
+  if (KEYS[e.code] === undefined) {
+    symbols[e.code] = id;
+    if (e.shiftKey) letGo(buttons[OCT_DOWN]);	// Shift was only for typing the +
+  }
   const b = buttons[id];
   b.key = !b.held;	// pressing it again lets go
   if (b.held) letGo(b); else press(b, true);
 });
-addEventListener('keyup', (e) => { const id = KEYS[e.code]; if (id !== undefined && buttons[id].key && buttons[id].down && !buttons[id].held) lifted(buttons[id]); });
+addEventListener('keyup', (e) => { const id = KEYS[e.code] ?? symbols[e.code]; if (id !== undefined && buttons[id].key && buttons[id].down && !buttons[id].held) lifted(buttons[id]); });
 addEventListener('blur', () => { for (const b of buttons) if (b.down) letGo(b); });
 
 // the keys on the buttons, as they are printed on this computer's keyboard
@@ -273,12 +291,16 @@ async function showKeys() {
     return german && c === 'Y' ? 'Z' : french && 'AQWM'.includes(c) ? { A: 'Q', Q: 'A', W: 'Z', M: ',' }[c] : c;
   };
   const names = { ShiftLeft: '⇧', Enter: '↵', Space: 'Space', Backspace: '⌫' };
-  for (const [code, id] of Object.entries(KEYS)) if (code !== 'ShiftRight' && !code.startsWith('Digit'))	// the voices have their numbers
+  const PAGES_ON = new Set(Object.values(PAGES));
+  for (const [code, id] of Object.entries(KEYS)) if (code !== 'ShiftRight' && !PAGES_ON.has(id))
     buttons[id].e.append(cap(names[code] || name(code)));
   for (const [code, id] of Object.entries(PAGES)) buttons[id].e.append(cap('⇧ ' + name(code)));
   buttons[BAR_DOWN].e.append(cap('⇧ ←'));
   buttons[BAR_UP].e.append(cap('⇧ →'));
+  buttons[SAVE].e.append(cap('.'));
+  buttons[COPY].e.append(cap('+'));
   buttons[OCT_DOWN].e.classList.add('low');
+  buttons[COPY].e.classList.add('low');
   hint(161, 136, ['↑', '↓'], '');
   hint(850, 142, ['←', '→'], 'turn the selected row');
 }
