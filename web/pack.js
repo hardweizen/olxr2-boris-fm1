@@ -14,6 +14,7 @@ const machine = read('machine.js');
 let page = read('page.html');
 page = put(page, '/*MACHINE*/', machine);
 page = put(page, '/*WORKLET*/', JSON.stringify(Buffer.from(machine + read('worklet.js')).toString('base64')));
+page = put(page, '/*TAPE*/', JSON.stringify(read('tape.svg').trim()));
 page = put(page, '/*WASM*/', JSON.stringify(wasm));
 page = put(page, '/*WAVES*/', JSON.stringify(waves));
 page = put(page, '%VERSION%', fs.readFileSync(path.join(root, 'VERSION'), 'utf8').trim());

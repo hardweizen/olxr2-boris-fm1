@@ -42,7 +42,8 @@ button.k:focus-visible, .knob:focus-visible { outline: 3px solid #fff; outline-o
 .lxr #fit { aspect-ratio: 1200 / 620; } .lxr #panel { height: 620px; border-radius: 10px; background: linear-gradient(#26262a, #141416 6%); }
 #lcdframe { left: 56px; top: 74px; width: 440px; height: 116px; border-radius: 6px; background: #000; border: 1px solid #55555c; }
 #lcd { left: 65px; top: 82px; width: 422px; height: 97px; }
-.title { left: 56px; top: 24px; width: 440px; text-align: center; font-size: 26px; font-weight: bold; } .corner { left: 26px; top: 580px; font-size: 18px; font-weight: bold; letter-spacing: 3px; }
+#tape { left: 86px; top: 14px; width: 380px; transform: rotate(-1.4deg); filter: drop-shadow(0 2px 3px #000c); }
+.corner { left: 26px; top: 580px; font-size: 18px; font-weight: bold; letter-spacing: 3px; }
 button.r { border-radius: 50%; color: #fff; background: radial-gradient(circle at 50% 35%, #77777b, #55555a 70%); font-size: 14px; }
 button.k.r.lit { background: radial-gradient(circle at 50% 40%, #ff6f86, #f5304f 70%); box-shadow: 0 0 14px #ff3a58; }
 .name { width: 72px; text-align: center; font-size: 11px; font-weight: bold; line-height: 15px; white-space: nowrap; }
@@ -120,7 +121,7 @@ table { border-collapse: collapse; } td { padding: 2px 16px 2px 0; vertical-alig
 </script>
 <script>
 'use strict';
-const WASM = /*WASM*/, WAVES = /*WAVES*/, WORKLET = /*WORKLET*/;
+const WASM = /*WASM*/, WAVES = /*WAVES*/, WORKLET = /*WORKLET*/, TAPE = /*TAPE*/;
 const $ = (id) => document.getElementById(id), panel = $('panel');
 const say = (text) => { $('message').textContent = text; };
 
@@ -167,7 +168,7 @@ for (const [name, x, y, use, id] of [['MASTER', 70, 40, 'volume', -1], ['SELECT'
 // The LXR-02's panel. The buttons are larger than on the original, the computer's keys are on them
 const TRACKS = ['DRUM1', 'DRUM2', 'DRUM3', 'SNARE', 'CLP/CYM', 'CL HH', 'OP HH'];
 function lxrPanel() {
-  panel.insertAdjacentHTML('beforeend', '<div class="title">OLXR2+boris</div><div class="corner">LXR-02</div><div id="lcdframe"></div>'
+  panel.insertAdjacentHTML('beforeend', TAPE + '<div class="corner">LXR-02</div><div id="lcdframe"></div>'
     + '<canvas id="lcd" width="1008" height="232" role="img" aria-label="Display"></canvas>');
   const column = (i) => 51 + i * 73.2;
   const box = (cls, x, y, w, h) => {

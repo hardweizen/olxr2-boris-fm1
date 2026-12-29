@@ -36,3 +36,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Handwriting on the tape
+
+The letters in `web/tape.svg` are outlines from the font Gochi Hand, Copyright (c) 2011, Juan Pablo del Peral
+(juandelperal@htfonts.com), with Reserved Font Names "Gochi" and "Gochi Hand", SIL Open Font License 1.1.
