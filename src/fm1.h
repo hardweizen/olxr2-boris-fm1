@@ -15,7 +15,10 @@ enum Fm1Button
 	FM1_FX, FM1_SEL, FM1_ENV, FM1_LFO, FM1_EDIT, FM1_GLO, FM1_HOME, FM1_SAVE, FM1_ARP, FM1_SEQ, FM1_PLAY, FM1_REC,
 	FM1_OCT_DOWN, FM1_OCT_UP,
 	FM1_KEY_0,					//the 27 keys follow, F3 to G5
-	FM1_NUM_BUTTONS = FM1_KEY_0 + 27
+	FM1_NUM_BUTTONS = FM1_KEY_0 + 27,
+	//not on the FM-1, for a picture of the LXR's panel: there CLICK has its own button
+	FM1_LXR_OSC = FM1_NUM_BUTTONS, FM1_LXR_CLICK,
+	FM1_ALL_BUTTONS
 };
 enum Fm1Encoder { FM1_ENC_SELECT, FM1_ENC_ALGORITHM, FM1_ENC_PRESETS, FM1_ENC_KNOB_1, FM1_NUM_ENCODERS = FM1_ENC_KNOB_1 + 4,
 	//not on the panel, for a computer's arrow keys:
@@ -26,7 +29,7 @@ enum Fm1Encoder { FM1_ENC_SELECT, FM1_ENC_ALGORITHM, FM1_ENC_PRESETS, FM1_ENC_KN
 /* fm1_panel.c */
 void fm1_button(uint8_t button, uint8_t isPressed);
 void fm1_encoder(uint8_t encoder, int8_t steps);
-/** lights of button or key 0..FM1_NUM_BUTTONS-1 */
+/** lights of button or key 0..FM1_ALL_BUTTONS-1 */
 uint8_t fm1_isLit(uint8_t button);
 /** state of the encoder push for the LXR's menu_parseEncoder() */
 uint8_t fm1_isPushed(void);

@@ -1,4 +1,4 @@
-# Cheat sheet: OLXR2+boris for the FM-1 0.12
+# Cheat sheet: OLXR2+boris for the FM-1 0.13
 
 Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsheet.md). Here is where it is on the FM-1.
 
@@ -39,6 +39,10 @@ Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsh
 
 | | |
 |---|---|
+| Turn on FM-1 / Turn on LXR-02 | which panel to show; reload the page to choose again. Card and keys are the same |
+| LXR-02: faders | volume of the voices 1-5, of both hihats (6 and 7) and of everything. Mouse wheel, drag or click |
+| LXR-02: DATA | the encoder: mouse wheel, or drag up and down. A click pushes it |
+| LXR-02: CLICK | has its own button: Shift + C |
 | MIDI | box below the panel: **Switch on MIDI**, allow it in the browser, choose devices and channels. Chrome, Edge, Brave |
 | MIDI in, channel | `all` or one channel: notes play the selected voice at their pitch, without looking at its `ch` and `nte`. `as set on the LXR`: every voice with this `ch` plays, as on the LXR (at first all have channel 1 and `nte` C 3: only this note plays) |
 | MIDI out, channel | `as set on the LXR`: each voice on its `ch` (MIX, 2nd screen), needed for tracks with the engine `midi`. Or everything on one channel |

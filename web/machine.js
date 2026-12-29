@@ -81,9 +81,15 @@ class Machine {
     const out = {};
     if (this.x.screen_update()) out.screen = this.bytes(this.x.screen_data(), 240 * 240 * 4).slice();
     let lights = '';
-    for (let i = 0; i < 41; i++) lights += this.x.light(i);
+    for (let i = 0; i < 43; i++) lights += this.x.light(i);
     if (lights !== this.lights) out.lights = this.lights = lights;
-    return out.screen || out.lights ? out : null;
+    // the LXR's own display: 2 x 16 characters, then the cursor
+    const cursor = this.x.lcd_state();
+    if (cursor >= 0) {
+      const text = [...this.bytes(this.x.lcd_text(), 32), cursor], key = text.join();
+      if (key !== this.text) { this.text = key; out.lcd = text; }
+    }
+    return out.screen || out.lights || out.lcd ? out : null;
   }
   lcd() {
     const text = String.fromCharCode(...this.bytes(this.x.lcd_text(), 32));
@@ -111,7 +117,7 @@ class Host {
       error = error || this.m.boot(options.files ? null : options.sectors, options.seed, options.waves);
       if (error) throw new Error('disk error ' + error);
       this.m.volume = options.volume;
-      post({ ready: true });
+      post({ ready: true, font: this.m.bytes(this.m.x.font(), 256 * 5).slice() });
     } catch (e) { this.m = null; post({ error: String(e) }); }
   }
   receive(d) {
@@ -119,6 +125,7 @@ class Host {
     if (d.button !== undefined) this.m.x.button(d.button, d.pressed ? 1 : 0);
     else if (d.encoder !== undefined) this.m.x.encoder(d.encoder, d.steps);
     else if (d.midi) this.m.x.midi_in(d.midi[0], d.midi[1] || 0, d.midi[2] || 0, d.toSelected ? 1 : 0);
+    else if (d.fader !== undefined) this.m.x.fader(d.fader, d.value);
     else if (d.volume !== undefined) this.m.volume = d.volume;
   }
   process(left, right, time) {	// time: of the first frame, in seconds

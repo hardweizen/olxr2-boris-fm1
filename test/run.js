@@ -237,6 +237,22 @@ const tests = {
     assert.equal(has('02-ORGAN.WAV'), 0);
     assert(waves.every(([name]) => has(name)));
   },
+  'the panel of the LXR: faders, OSC and CLICK have buttons of their own'() {
+    const m = machine(), OSC = 41, CLICK = 42;
+    m.tap(CLICK);
+    assert(m.x.light(CLICK) && !m.x.light(OSC), 'CLICK is on');
+    m.tap(OSC);
+    assert(m.x.light(OSC) && !m.x.light(CLICK), 'OSC is on');
+    m.tap(step(1));
+    m.tap(B.PLAY);
+    m.run(1);
+    assert(m.run(2.1) > 0.01);
+    m.x.fader(0, 0);
+    m.run(1);
+    assert(m.run(2.1) < 0.001, 'fader 1 down');
+    m.x.fader(0, 1);
+    assert(m.run(2.1) > 0.01, 'and up');
+  },
   'MIDI in plays the selected voice, or the voices with the channel'() {
     const m = machine();
     const heard = (...message) => { m.run(1.5); m.x.midi_in(...message); return m.run(0.5) > 0.01; };

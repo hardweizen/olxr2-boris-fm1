@@ -13,7 +13,7 @@
 #define ENCODER_PUSH 0xFE		//not a button of the LXR's matrix
 
 //buttons and lights of the LXR have the same numbers
-static const uint8_t fm1_panel[FM1_NUM_BUTTONS] =
+static const uint8_t fm1_panel[FM1_ALL_BUTTONS] =
 {
 	[FM1_FX] = BUT_SELECT1,		//OSC, its last screen is CLICK (SELECT5)
 	[FM1_SEL] = BUT_SELECT2,	//AEG
@@ -40,6 +40,7 @@ static const uint8_t fm1_panel[FM1_NUM_BUTTONS] =
 	[FM1_KEY_0 + 17] = BUT_MODE3,	//LOAD
 	[FM1_KEY_0 + 20] = BUT_PAGE_DOWN, [FM1_KEY_0 + 22] = BUT_PAGE_UP,
 	[FM1_KEY_0 + 25] = ENCODER_PUSH,
+	[FM1_LXR_OSC] = BUT_SELECT1, [FM1_LXR_CLICK] = BUT_SELECT5,
 };
 
 //the LXR's shift registers
@@ -68,7 +69,7 @@ static void fm1_lxrButton(const uint8_t button, const uint8_t isPressed)
 void fm1_button(uint8_t button, uint8_t isPressed)
 {
 	static uint8_t oscButton = BUT_SELECT1;
-	if(button >= FM1_NUM_BUTTONS)
+	if(button >= FM1_ALL_BUTTONS)
 		return;
 	uint8_t lxr = fm1_panel[button];
 	if(lxr == ENCODER_PUSH)
@@ -141,7 +142,7 @@ static uint8_t fm1_lxrLight(const uint8_t led)
 
 uint8_t fm1_isLit(uint8_t button)
 {
-	if(button >= FM1_NUM_BUTTONS)
+	if(button >= FM1_ALL_BUTTONS)
 		return 0;
 	const uint8_t lxr = fm1_panel[button];
 	if(lxr == ENCODER_PUSH)

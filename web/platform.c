@@ -27,6 +27,7 @@
 #include "Soundengine/USB/usb_card.h"
 #include "IO/adcPots.h"
 #include "../src/fm1.h"
+#include "../src/font.h"
 #include <string.h>
 #include <stdio.h>
 
@@ -308,6 +309,15 @@ EXPORT("button") void web_button(int button, int isPressed)	{ fm1_button((uint8_
 EXPORT("encoder") void web_encoder(int encoder, int steps)	{ fm1_encoder((uint8_t)encoder, (int8_t)steps); }
 EXPORT("light") int web_light(int button)	{ return fm1_isLit((uint8_t)button); }
 EXPORT("lcd_text") char* web_lcdText(void)	{ return fm1_lcd[0]; }
+/** the cursor as in fm1_lcdCursor, -1 while the text is being changed */
+EXPORT("lcd_state") int web_lcdState(void)	{ return fm1_menuLayout() == FM1_LAYOUT_WAIT ? -1 : fm1_lcdCursor; }
+EXPORT("font") const uint8_t* web_font(void)	{ return fm1_font[0]; }
+/** the LXR's faders of voice 1-6 (7 plays with 6), 0..1; the same curve as in adc_checkFaders() */
+EXPORT("fader") void web_fader(int fader, float value)
+{
+	if(fader >= 0 && fader < 6)
+		adc_faderValues[fader] = value < 0.01f ? 0.f : value * value;
+}
 
 //----------------------------------------------------------------------- main loop
 /** like the LXR's main() up to its loop. The disk is either empty (all 0) or holds an LXR's files */
@@ -322,7 +332,7 @@ EXPORT("boot") int web_boot(uint32_t seed)
 	switch_r1_GPIO_Port->IDR |= switch_r1_Pin;
 	//one flash bank: otherwise the LXR loads no wavetables
 	FLASH->OPTCR |= FLASH_OPTCR_nDBANK;
-	//no faders: full volume
+	//the FM-1 has no faders: full volume
 	for(int i=0;i<6;i++)
 		adc_faderValues[i] = 1.f;
 
