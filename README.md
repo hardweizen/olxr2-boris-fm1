@@ -3,7 +3,7 @@
 The drum machine firmware [OLXR2+boris](https://github.com/hardweizen/OLXR2-boris) for the Erica Synths LXR-02, on the M-VAVE FM-1. Same
 sound, same sequencer, same menus and as close to the original layout as the FM-1's panel allows.
 
-**State: version 0.9, browser only.** There is nothing to install on an FM-1 yet.
+**State: version 0.10, browser only.** There is nothing to install on an FM-1 yet.
 
 > Not official Erica Synths or M-VAVE firmware, and not affiliated with or approved by either.
 
@@ -13,6 +13,9 @@ Open `olxr2-boris-fm1.html` with a double click. One file, no web server, no int
 
 The page keeps kits and patterns in the browser, as the LXR does on its SD card. **Load the files of an LXR's SD card** copies your projects
 into the page; the card itself is only read.
+
+**MIDI:** the box below the panel connects MIDI devices and, through a virtual port, a DAW. It works in Chrome, Edge and Brave; the browser asks
+for permission. Notes, CCs, NRPNs and clock in both directions, see the [cheat sheet](cheatsheet.md#browser-version). Sent messages are timed to the sound.
 
 Five wavetables for the engine `wavetable` come with it (`waves/`, made by `make_wavetables.py`): vowels, crackle, hard sync, glass, dirt. They are put
 on the page's card if it has no folder `wavetable`; with files of your own in there, yours are used.

@@ -103,9 +103,60 @@ uint8_t encode_readButton(void)
 }
 int8_t encode_read4(void)	{ return 0; }
 
-//----------------------------------------------------------------------- USB: not connected
+//----------------------------------------------------------------------- MIDI: the LXR's USB MIDI is the page's
+#define MIDI_OUT_SIZE	256
+static uint8_t midiOut[MIDI_OUT_SIZE][4];	//length, message
+static uint32_t midiOutNum;
 void usb_process(void)	{}
-void usb_sendMidi(MidiMsg msg)	{ (void)msg; }
+void usb_sendMidi(MidiMsg msg)
+{
+	if(midiOutNum >= MIDI_OUT_SIZE || msg.status < 0x80)
+		return;
+	const uint8_t kind = msg.status & 0xF0;
+	uint8_t* const out = midiOut[midiOutNum++];
+	out[0] = kind == PROG_CHANGE || kind == CHANNEL_PRESSURE ? 2 : kind != 0xF0 || msg.status == MIDI_SONG_POSITION_POINTER ? 3
+			: msg.status == MIDI_MTC_QFRAME || msg.status == MIDI_SONG_SEL ? 2 : 1;
+	out[1] = msg.status;
+	out[2] = msg.data1 & 0x7F;
+	out[3] = msg.data2 & 0x7F;
+}
+EXPORT("midi_out") uint8_t* web_midiOut(void)	{ return midiOut[0]; }
+/** messages since the last call */
+EXPORT("midi_outCount") uint32_t web_midiOutCount(void)
+{
+	const uint32_t num = midiOutNum;
+	midiOutNum = 0;
+	return num;
+}
+/** toSelected: notes play the selected voice at their pitch, whatever channels and `nte` are set on the LXR, everything else arrives on its global
+ *  channel. Otherwise the message goes to the voices with its channel, like on the LXR */
+EXPORT("midi_in") void web_midiIn(uint32_t status, uint32_t data1, uint32_t data2, int toSelected)
+{
+	MidiMsg msg = { .status = (uint8_t)status, .data1 = data1 & 0x7F, .data2 = data2 & 0x7F, .bits = { .source = midiSourceUSB, .length = 2 } };
+	const uint8_t voice = menu_getActiveVoice();
+	uint8_t* const only = &activeParameters[PAR_MIDI_NOTE1 + voice];	//the one note that plays the voice, 0: any
+	const uint8_t onlyNote = *only;
+	uint8_t channels[7];
+	memcpy(channels, midi_MidiChannels, sizeof(channels));
+	if(toSelected && status < 0xF0)
+	{
+		uint8_t channel = midi_MidiChannels[7];
+		if((status & 0xE0) == NOTE_OFF)		//(note on, too)
+		{
+			*only = 0;
+			channel = channels[voice];
+			for(uint8_t i=0;i<sizeof(channels);i++)
+				if(i != voice)
+					midi_MidiChannels[i] = 0xFF;
+		}
+		msg.status = (uint8_t)((status & 0xF0) | channel);
+	}
+	midiParser_parseMidiMessage(msg);
+	memcpy(midi_MidiChannels, channels, sizeof(channels));
+	*only = onlyNote;
+}
+
+//----------------------------------------------------------------------- USB audio: not connected
 void usbAudio_setLayout(uint8_t layout)	{ (void)layout; }
 uint8_t usbAudio_isStereo(void)	{ return 0; }
 void usbAudio_setCard(uint8_t on)	{ (void)on; }

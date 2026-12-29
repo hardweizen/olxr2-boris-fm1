@@ -54,16 +54,27 @@ class Machine {
     return changes;
   }
 
-  render(left, right) {
+  // sent(frame, messages): MIDI that belongs to this frame
+  render(left, right, sent) {
     for (let i = 0; i < left.length; i++) {
       if (this.at >= this.block) {
         this.pcm = new Int16Array(this.x.memory.buffer, this.x.render(), this.block * 2);
+        if (sent) { const messages = this.midiOut(); if (messages.length) sent(i, messages); }
         this.at = 0;
       }
       left[i] = this.pcm[this.at * 2] / 32768 * this.volume;
       right[i] = this.pcm[this.at * 2 + 1] / 32768 * this.volume;
       this.at++;
     }
+  }
+  // MIDI messages of the firmware since the last call, each an array of bytes
+  midiOut() {
+    const num = this.x.midi_outCount(), out = [];
+    if (num) {
+      const b = this.bytes(this.x.midi_out(), num * 4);
+      for (let i = 0; i < num * 4; i += 4) out.push(Array.from(b.subarray(i + 1, i + 1 + b[i])));
+    }
+    return out;
   }
   // the picture if it has changed, and the lights if they have
   view() {
@@ -107,11 +118,12 @@ class Host {
     if (!this.m) return;
     if (d.button !== undefined) this.m.x.button(d.button, d.pressed ? 1 : 0);
     else if (d.encoder !== undefined) this.m.x.encoder(d.encoder, d.steps);
+    else if (d.midi) this.m.x.midi_in(d.midi[0], d.midi[1] || 0, d.midi[2] || 0, d.toSelected ? 1 : 0);
     else if (d.volume !== undefined) this.m.volume = d.volume;
   }
-  process(left, right) {
+  process(left, right, time) {	// time: of the first frame, in seconds
     if (!this.m) return;
-    try { this.m.render(left, right); } catch (e) { this.m = null; this.post({ error: String(e) }); return; }
+    try { this.m.render(left, right, (frame, midi) => this.post({ midi, time: time + frame / 44100 })); } catch (e) { this.m = null; this.post({ error: String(e) }); return; }
     this.count += left.length;
     if (this.count < 1024) return;
     this.count = 0;

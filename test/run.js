@@ -237,6 +237,35 @@ const tests = {
     assert.equal(has('02-ORGAN.WAV'), 0);
     assert(waves.every(([name]) => has(name)));
   },
+  'MIDI in plays the selected voice, or the voices with the channel'() {
+    const m = machine();
+    const heard = (...message) => { m.run(1.5); m.x.midi_in(...message); return m.run(0.5) > 0.01; };
+    assert(heard(0x93, 60, 100, 1), 'any channel, selected voice');
+    assert(!heard(0x83, 60, 0, 1), 'note off');
+    assert(!heard(0x93, 60, 100, 0), 'no voice has channel 4');
+    assert(heard(0x90, 48, 100, 0), 'channel 1, the note set as nte');
+    assert(!heard(0x90, 60, 100, 0), 'another note than nte');
+    m.midiOut();
+    m.x.midi_in(0x95, 64, 90, 1);	// one voice only: one note goes on to the output
+    assert.deepEqual(m.midiOut().filter((x) => x[0] >> 4 === 9).map((x) => x[1]), [64]);
+    m.x.midi_in(0xB0, 1, 20, 1);	// the DJ filter
+    m.run(0.5);
+  },
+  'MIDI out sends notes and clock at the right time'() {
+    const m = machine();
+    for (const s of [1, 5, 9, 13]) m.tap(step(s));
+    m.tap(B.PLAY);
+    m.midiOut();
+    const notes = [], clocks = [], l = new Float32Array(441), r = new Float32Array(441);
+    for (let i = 0; i < 400; i++) m.render(l, r, (frame, messages) => {
+      for (const x of messages) if (x[0] === 0xF8) clocks.push(i * 441 + frame); else if (x[0] >> 4 === 9) { assert.equal(x.length, 3); notes.push(i * 441 + frame); }
+    });
+    // 120 bpm: a quarter is 22050 frames, 24 clocks
+    for (const [list, gap] of [[notes, 22050], [clocks, 22050 / 24]]) {
+      assert(list.length > 5);
+      for (let i = 1; i < list.length; i++) assert(Math.abs(list[i] - list[i - 1] - gap) < 200, gap + ': ' + (list[i] - list[i - 1]));
+    }
+  },
   'the card keeps pattern and kit'() {
     const m = machine();
     const card = new Map(m.takeChanges());

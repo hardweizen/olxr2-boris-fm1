@@ -1,4 +1,4 @@
-# Cheat sheet: OLXR2+boris for the FM-1 0.9
+# Cheat sheet: OLXR2+boris for the FM-1 0.10
 
 Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsheet.md). Here is where it is on the FM-1.
 
@@ -39,6 +39,11 @@ Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsh
 
 | | |
 |---|---|
+| MIDI | box below the panel: **Switch on MIDI**, allow it in the browser, choose devices and channels. Chrome, Edge, Brave |
+| MIDI in, channel | `all` or one channel: notes play the selected voice at their pitch, without looking at its `ch` and `nte`. `as set on the LXR`: every voice with this `ch` plays, as on the LXR (at first all have channel 1 and `nte` C 3: only this note plays) |
+| MIDI out, channel | `as set on the LXR`: each voice on its `ch` (MIX, 2nd screen), needed for tracks with the engine `midi`. Or everything on one channel |
+| following a DAW's clock | CONFIG: `bpm` on MIDI clock, as on the LXR |
+| keys on the buttons | the small light labels: the computer's keys, as on your keyboard (German: Z in place of Y) |
 | wavetables | five come with it, engine `wavetable`, `wav` 1-5: `01-VOWEL` u o a e i, `02-CRACK` crackle: record, scratched record, cable, sparks, `03-HSYNC` hard sync, `04-GLASS`, `05-DIRT`. `pos` moves through them. A folder `wavetable` on a card of your own replaces them |
 | Knobs | mouse wheel, or drag up and down |
 | SHIFT, LOAD, SAVE | a click holds them until the next button |

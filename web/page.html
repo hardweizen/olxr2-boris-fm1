@@ -40,6 +40,16 @@ button.k:focus-visible, .knob:focus-visible { outline: 3px solid #fff; outline-o
 details { margin: 8px 0; }
 summary { cursor: pointer; font-weight: bold; }
 table { border-collapse: collapse; } td { padding: 2px 16px 2px 0; vertical-align: top; }
+.cap { position: absolute; right: 3px; top: 3px; padding: 0 4px; min-width: 15px; border-radius: 4px; background: #f4f2eed9; color: #222; font-size: 10.5px;
+  line-height: 14px; font-weight: bold; text-align: center; white-space: nowrap; }
+.k:not(.key):has(.cap) { padding-top: 12px; } #panel .k.low { padding: 0 24px 0 0; } .low .cap { top: 17px; right: 8px; }
+.key .cap { right: auto; top: 8px; left: 50%; transform: translateX(-50%); font-size: 13px; line-height: 18px; min-width: 20px; }
+.hint { font-size: 12px; color: #ddd; } .hint .cap { position: static; display: inline-block; margin-right: 3px; }
+#midi { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: center; border: 1px solid #c9c5bd; border-radius: 10px; background: #fff; padding: 10px 16px; margin: 0 0 14px; }
+#midi b { margin-right: 6px; } #midi select, #midi button { font: inherit; padding: 3px 8px; max-width: 280px; } #midi label { margin-right: 8px; }
+#midi fieldset { border: 0; margin: 0; padding: 0; } #midi fieldset:disabled { opacity: .5; }
+.lamp { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #c9c5bd; margin-right: 6px; } .lamp.on { background: #2fbf4f; }
+#midinote { flex-basis: 100%; font-size: 13px; color: #555; }
 .links button { font: inherit; padding: 4px 12px; margin: 0 8px 8px 0; cursor: pointer; }
 </style>
 </head>
@@ -51,6 +61,16 @@ table { border-collapse: collapse; } td { padding: 2px 16px 2px 0; vertical-alig
   <button id="start">Switch on<small>click here</small></button>
 </div></div>
 <div id="message" role="status"></div>
+<section id="midi" aria-label="MIDI">
+  <button id="midion">Switch on MIDI</button>
+  <fieldset id="midiin" disabled><i class="lamp" id="lampin"></i><b>MIDI in</b>
+    <label>Device <select id="indevice"><option value="">none</option></select></label>
+    <label>Channel <select id="inchannel"></select></label></fieldset>
+  <fieldset id="midiout" disabled><i class="lamp" id="lampout"></i><b>MIDI out</b>
+    <label>Device <select id="outdevice"><option value="">none</option></select></label>
+    <label>Channel <select id="outchannel"></select></label></fieldset>
+  <div id="midinote" role="status">The browser asks for permission first.</div>
+</section>
 <div class="links">
   <button id="card">Load the files of an LXR's SD card ...</button>
   <button id="erase">Start over with an empty card</button>
@@ -205,7 +225,7 @@ function withoutShift(b) {
   else if (shift.down) send({ button: OCT_DOWN, pressed: true });
 }
 addEventListener('keydown', (e) => {
-  if (!node || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('.links, summary')) return;
+  if (!node || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('.links, #midi, summary')) return;
   if (e.code === 'ArrowUp' || e.code === 'ArrowDown') { e.preventDefault(); send({ encoder: CURSOR, steps: e.code === 'ArrowUp' ? -1 : 1 }); return; }
   if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
     e.preventDefault();
@@ -231,6 +251,112 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => { const id = KEYS[e.code]; if (id !== undefined && buttons[id].key && buttons[id].down && !buttons[id].held) lifted(buttons[id]); });
 addEventListener('blur', () => { for (const b of buttons) if (b.down) letGo(b); });
+
+// the keys on the buttons, as they are printed on this computer's keyboard
+const cap = (text) => { const c = document.createElement('span'); c.className = 'cap'; c.textContent = text; return c; };
+const hint = (x, y, keys, text) => {
+  const e = document.createElement('div');
+  e.className = 'hint';
+  e.style.cssText = `left:${x}px;top:${y}px`;
+  for (const k of keys) e.append(cap(k));
+  e.append(text);
+  panel.append(e);
+};
+async function showKeys() {
+  let layout = null;
+  try { layout = await navigator.keyboard.getLayoutMap(); } catch (e) { /* only some browsers tell */ }
+  const german = /^(de|cs|hu|sk|sl|hr)\b/.test(navigator.language), french = /^fr\b/.test(navigator.language);
+  const name = (code) => {
+    const c = code.slice(-1);
+    const own = layout && layout.get(code);
+    if (own) return own.toUpperCase();
+    return german && c === 'Y' ? 'Z' : french && 'AQWM'.includes(c) ? { A: 'Q', Q: 'A', W: 'Z', M: ',' }[c] : c;
+  };
+  const names = { ShiftLeft: '⇧', Enter: '↵', Space: 'Space', Backspace: '⌫' };
+  for (const [code, id] of Object.entries(KEYS)) if (code !== 'ShiftRight' && !code.startsWith('Digit'))	// the voices have their numbers
+    buttons[id].e.append(cap(names[code] || name(code)));
+  for (const [code, id] of Object.entries(PAGES)) buttons[id].e.append(cap('⇧ ' + name(code)));
+  buttons[BAR_DOWN].e.append(cap('⇧ ←'));
+  buttons[BAR_UP].e.append(cap('⇧ →'));
+  buttons[OCT_DOWN].e.classList.add('low');
+  hint(161, 136, ['↑', '↓'], '');
+  hint(850, 142, ['←', '→'], 'turn the selected row');
+}
+showKeys();
+
+// ---------------------------------------------------------------- MIDI
+let midi = null, sounding = new Map();	// sounding: notes that were sent, "channel status, note" -> output
+const setup = { input: '', inChannel: 'voice', output: '', outChannel: 'lxr' };
+try { Object.assign(setup, JSON.parse(localStorage.getItem('olxr2-boris-fm1-midi') || '{}')); } catch (e) { /* not kept */ }
+const lamp = (id) => { const e = $(id); e.classList.add('on'); clearTimeout(e.off); e.off = setTimeout(() => e.classList.remove('on'), 90); };
+function options(select, list, chosen) {
+  select.replaceChildren(...list.map(([value, text]) => new Option(text, value, false, value === chosen)));
+}
+const CHANNELS = Array.from({ length: 16 }, (_, i) => [String(i + 1), String(i + 1)]);
+options($('inchannel'), [['voice', 'all, play the selected voice'], ...CHANNELS.map(([v]) => [v, v + ', play the selected voice']), ['lxr', 'as set on the LXR']], setup.inChannel);
+options($('outchannel'), [['lxr', 'as set on the LXR'], ...CHANNELS], setup.outChannel);
+function received(e) {
+  const d = e.data;
+  if (!d || !d.length || d[0] === 0xF0 || d[0] === 0xF7 || d[0] < 0x80) return;
+  const toSelected = setup.inChannel !== 'lxr', isChannel = d[0] < 0xF0;
+  if (isChannel && toSelected && setup.inChannel !== 'voice' && (d[0] & 15) !== setup.inChannel - 1) return;
+  if (d[0] !== 0xF8 && d[0] !== 0xFE) lamp('lampin');
+  send({ midi: [d[0], d[1] || 0, d[2] || 0], toSelected });
+}
+function midiSend(messages, time) {
+  const out = midi && setup.output && midi.outputs.get(setup.output);
+  if (!out || out.state !== 'connected') return;
+  // the moment at which this frame is heard
+  const now = audio && audio.getOutputTimestamp ? audio.getOutputTimestamp() : null;
+  const at = now && now.performanceTime ? now.performanceTime + (time - now.contextTime) * 1000 : 0;
+  for (const m of messages) {
+    const kind = m[0] & 0xF0;
+    if (m[0] < 0xF0 && setup.outChannel !== 'lxr') m[0] = kind | (setup.outChannel - 1);
+    if (kind === 0x90) sounding.set((0x80 | m[0] & 15) + ',' + m[1], out);
+    else if (kind === 0x80) sounding.delete(m[0] + ',' + m[1]);
+    out.send(m, at);
+    if (m[0] !== 0xF8) lamp('lampout');
+  }
+}
+// nothing may go on sounding when the output or its channel changes. In a moment: notes may still be on their way
+function silence() {
+  for (const [note, out] of sounding) if (out.state === 'connected') out.send([...note.split(',').map(Number), 0], performance.now() + 200);
+  sounding.clear();
+}
+function showDevices() {
+  for (const [side, ports] of [['in', midi.inputs], ['out', midi.outputs]]) {
+    const key = side + 'put', list = [['', 'none']];
+    if (side === 'in') list.push(['*', 'all']);
+    for (const p of ports.values()) if (p.state === 'connected') list.push([p.id, p.name || p.id]);
+    if (setup[key] && !list.some(([v]) => v === setup[key])) list.push([setup[key], 'not connected']);
+    options($(side + 'device'), list, setup[key]);
+    $('midi' + side).disabled = false;
+  }
+  for (const p of midi.inputs.values()) p.onmidimessage = setup.input === '*' || setup.input === p.id ? received : null;
+  $('midinote').textContent = midi.inputs.size + midi.outputs.size ? '' : 'No MIDI devices found. Connect one, it appears here by itself.';
+}
+async function midiOn() {
+  if (!navigator.requestMIDIAccess) { $('midinote').textContent = 'This browser has no MIDI. Chrome, Edge and Brave have it.'; return; }
+  try { midi = await navigator.requestMIDIAccess(); } catch (e) {
+    $('midinote').textContent = e.name === 'NotAllowedError' ? 'The browser did not allow MIDI. Allow it in the settings of this page, left of the address, and try again.'
+      : 'The MIDI of this computer could not be started: ' + e.message;
+    return;
+  }
+  $('midion').hidden = true;
+  midi.onstatechange = showDevices;
+  if (setup.used === undefined) { setup.used = true; setup.input = '*'; }
+  showDevices();
+}
+$('midion').onclick = () => { $('midion').blur(); midiOn(); };
+for (const [id, key] of [['indevice', 'input'], ['inchannel', 'inChannel'], ['outdevice', 'output'], ['outchannel', 'outChannel']]) $(id).onchange = (e) => {
+  if (id.startsWith('out')) silence();
+  setup[key] = e.target.value;
+  try { localStorage.setItem('olxr2-boris-fm1-midi', JSON.stringify(setup)); } catch (x) { /* not kept */ }
+  showDevices();
+  e.target.blur();	// the keys play again
+};
+// allowed before: on at once
+if (navigator.permissions) navigator.permissions.query({ name: 'midi' }).then((p) => { if (p.state === 'granted') midiOn(); }).catch(() => {});
 
 // ---------------------------------------------------------------- the card, kept by the browser
 const db = new Promise((done) => {
@@ -269,6 +395,7 @@ let audio = null;
 function receive(d) {
   if (d.screen) context2d.putImageData(new ImageData(new Uint8ClampedArray(d.screen.buffer, d.screen.byteOffset, d.screen.length), 240, 240), 0, 0);
   if (d.lights) for (const b of buttons) b.e.classList.toggle('lit', d.lights[b.id] === '1');
+  if (d.midi) midiSend(d.midi, d.time);
   if (d.sectors) saveCard(d.sectors);
   if (d.ready) { $('start').hidden = true; $('start').style.display = 'none'; }
   if (d.failed) say('These files did not fit or could not be read: ' + d.failed.join(', '));
@@ -295,7 +422,7 @@ async function start(files) {
     console.log('no worklet, the sound is calculated in the page', e);
     node = audio.createScriptProcessor(1024, 0, 2);
     const host = new Host(options, receive);
-    node.onaudioprocess = (ev) => host.process(ev.outputBuffer.getChannelData(0), ev.outputBuffer.getChannelData(1));
+    node.onaudioprocess = (ev) => host.process(ev.outputBuffer.getChannelData(0), ev.outputBuffer.getChannelData(1), ev.playbackTime);
     send = (d) => host.receive(d);
   }
   node.connect(audio.destination);
