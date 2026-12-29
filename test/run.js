@@ -100,7 +100,7 @@ const tests = {
     assert.notEqual(m.bottom(), kit);
   },
   'SELECT goes round all screens, forwards and backwards'() {
-    const m = machine(), CURSOR = 8;
+    const m = machine();
     const round = (name, least, limit = 60) => {
       const seen = [m.top()], header = () => m.top().toLowerCase();
       for (let i = 0; i < limit; i++) { m.turn(SELECT, 1); if (m.top() === seen[0]) break; seen.push(m.top()); }
@@ -120,13 +120,13 @@ const tests = {
     m.with(B.SHIFT, step(15)); round('EFFECT', 4);
     m.with(B.SHIFT, step(12)); round('CONFIG', 5);
     for (let v = 4; v <= 7; v++) { m.tap(B.VOICE); m.tap(voice(v)); m.tap(B.OSC); round('OSC voice ' + v, 2); }
-    // the arrow keys: down is the next setting, but up the higher value
+    // the arrow keys: left and right are SELECT, up raises the value also after PUSH
     const first = m.top();
-    m.turn(CURSOR, 1); assert.notEqual(m.top(), first); m.turn(CURSOR, -1); assert.equal(m.top(), first);
+    m.turn(SELECT, 1); assert.notEqual(m.top(), first); m.turn(SELECT, -1); assert.equal(m.top(), first);
     m.turn(KNOB1, 1);
     m.tap(B.PUSH);
     const value = () => parseInt(m.bottom(), 10), start = value();
-    m.turn(CURSOR, -1); assert.equal(value(), start + 1);
+    m.turn(7, 1); assert.equal(value(), start + 1);
   },
   'every engine plays'() {
     // stream needs files, midi has no sound of its own

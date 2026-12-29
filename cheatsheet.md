@@ -1,4 +1,4 @@
-# Cheat sheet: OLXR2+boris for the FM-1 0.14
+# Cheat sheet: OLXR2+boris for the FM-1 0.15
 
 Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsheet.md). Here is where it is on the FM-1.
 
@@ -56,12 +56,12 @@ Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsh
 | steps 1-8, 9-16 | keys Q to I, A to K |
 | voices 1-7 | keys 1 to 7 |
 | SHIFT, LOAD | Shift, L: a short press holds them until the next button |
-| SELECT, PUSH | arrow keys up and down, Enter. After PUSH, up raises the value |
+| SELECT, PUSH | arrow keys left and right: through the menus. Enter: PUSH |
 | PLAY, REC | space bar, Backspace |
 | OSC, AEG, MOD, FM, FILTER, LFO, MIX | Shift + O, A, M, G, F, L, X; again for the next screen |
 | SAVE, COPY | . and +: a short press holds them as a click does |
 | VOICE, PERF | V, P. Shift + V: step menu. Shift + P: track settings, again for random settings and Mikado |
 | SHIFT + COPY (clear menu) | press Shift briefly, then + |
 | SHIFT + step (KIT, MORPH, SONG ...) | press Shift briefly, then the key of the step |
-| knob of the selected setting | arrow keys left and right. In lists and after PUSH they work like SELECT |
+| knob of the selected setting | arrow keys up and down: change the value, with Shift in bigger steps. In lists and after PUSH both pairs of arrows work like SELECT, right and up go forward |
 | BAR -, BAR + | Shift + arrow keys left and right. SHIFT + BAR + for the track length: with the mouse |

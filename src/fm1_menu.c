@@ -71,11 +71,6 @@ uint8_t fm1_menuOscButton(void)
 	return BUT_SELECT1;
 }
 
-uint8_t fm1_menuIsValue(void)
-{
-	return fm1_pageLayout() == FM1_LAYOUT_EDIT || menu_activePage == MENU_LAST_STEP_PAGE;
-}
-
 //the sub pages the encoder goes round in, in their order; returns how many
 static uint8_t fm1_round(uint8_t* subs)
 {

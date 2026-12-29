@@ -21,9 +21,8 @@ enum Fm1Button
 	FM1_ALL_BUTTONS
 };
 enum Fm1Encoder { FM1_ENC_SELECT, FM1_ENC_ALGORITHM, FM1_ENC_PRESETS, FM1_ENC_KNOB_1, FM1_NUM_ENCODERS = FM1_ENC_KNOB_1 + 4,
-	//not on the panel, for a computer's arrow keys:
-	FM1_ENC_SELECTED = FM1_NUM_ENCODERS,	//the knob of the selected row
-	FM1_ENC_CURSOR							//SELECT with + = down: the next setting or entry, but the lower value
+	//not on the panel, for a computer's arrow keys: the knob of the selected row
+	FM1_ENC_SELECTED = FM1_NUM_ENCODERS
 };
 
 /* fm1_panel.c */
@@ -58,8 +57,6 @@ uint8_t fm1_menuIsKitList(void);
 /** 0..3: the knob of the selected setting. NO_KNOB: a list, or a setting opened with PUSH; there the encoder changes it */
 #define FM1_NO_KNOB 0xFF
 uint8_t fm1_menuSelectedKnob(void);
-/** 1 if the encoder changes a value now, 0 if it moves through settings or a list */
-uint8_t fm1_menuIsValue(void);
 /** the LXR's encoder, but from the last setting of the last screen on to the first one and back */
 void fm1_menuEncoder(int8_t steps, uint8_t isPushed);
 /** 1 if a voice button now selects a voice (and doesn't mute or copy) */
