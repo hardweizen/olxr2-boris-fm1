@@ -43,6 +43,8 @@ button.k:focus-visible, .knob:focus-visible { outline: 3px solid #fff; outline-o
 #screen { left: 343px; top: 68px; width: 240px; height: 240px; background: #000; border-radius: 3px; }
 .tape { filter: drop-shadow(0 1px 1.5px #6b5f4680); pointer-events: none; } .tape div { position: absolute; inset: 0; background: linear-gradient(#fbf7ec, #f5efe0); }
 .tape span { position: absolute; top: 50%; transform: translate(-50%, -48%); font: 23px/1 Tape, sans-serif; color: #17171a; white-space: nowrap; }
+.tape.small span { font-size: 17px; } .tape.small div::after { content: ""; position: absolute; top: 8.5px; border: 5px solid transparent; }
+.tape.left div::after { left: 1px; border-right: 8px solid #17171a; } .tape.right div::after { right: 1px; border-left: 8px solid #17171a; }
 button.k.f { --l: #5fc3ff; border-radius: 9px; background: linear-gradient(#2d2e32, #26272a); box-shadow: 0 3px 4px #000b, inset 0 1px 0 #44464c; color: #7c8290;
   font: 11.5px/1.25 Print, sans-serif; padding-top: 14px; }
 button.k.f.play { --l: #3fe08a; color: #4f8a6a; font-size: 11px; } button.k.f.rec { --l: #ff5a4a; color: #95524c; }
@@ -208,6 +210,7 @@ function fm1Panel() {
       strip.append(s);
     }
     e.append(strip);
+    return e;
   };
   const button = (id, x, y, w, h, print, use, cls) => {
     const e = add(id, x, y, w, h, '', '', cls);
@@ -239,6 +242,10 @@ function fm1Panel() {
   tape(652, 158, 446, 33, 0.25, '1.2% 4%, 34% 0, 99.6% 6%, 100% 97%, 47% 100%, 0 95%', ['OSC', 'AEG', 'MOD', 'FM', 'FLT', 'SAV'].map((t, i) => [t, column(i)]));
   tape(652, 361, 308, 31, -0.3, '0 5%, 99.4% 0, 100% 96%, 52% 100%, 0.8% 97%', ['VOI', 'PER', 'LFO', 'MIX'].map((t, i) => [t, column(i)]));
   tape(97, 350, 168, 35, 0.6, '0.6% 0, 100% 5%, 98.6% 100%, 0 94%', [['SHF', 133], ['CPY', 221]]);
+  // between the black keys: small ones, the arrow points to the key
+  for (const [x, y, turn, cut, text, arrow] of [[773, 424, -1.2, '0 4%, 98% 0, 100% 95%, 3% 100%', 'LOAD', 'left'], [775, 468, 1, '2% 0, 100% 6%, 98% 100%, 0 96%', 'BAR-', 'right'],
+    [977, 424, 0.8, '0 0, 100% 5%, 97% 100%, 2% 95%', 'BAR+', 'left'], [979, 468, -1, '3% 3%, 99% 0, 100% 100%, 0 95%', 'PUSH', 'right']])
+    tape(x, y, 74, 27, turn, cut, [[text, x + (arrow === 'left' ? 43 : 31)]]).classList.add('small', arrow);
   tape(531, 660, 622, 34, 0.15, '1.6% 0, 60% 4%, 100% 1%, 99.5% 98%, 30% 100%, 0 93%',
     ['KIT', 'MOR', 'SON', 'PRO', 'CON', 'REL', 'LST', 'FX', 'PAT'].map((t, i) => [t, middle(7 + i)]));
 }
