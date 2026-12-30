@@ -21,6 +21,10 @@
 - "Memory to USB": `menu_cardToUsb()` of the LXR's menu, its `usbCard_*` in `device/platform.c`, the blocks in `device/app.c`. In the simulator `FM1_DISK_COMMAND`
   plays the computer: it changes the file `$IMAGE` (mtools), then the disk is ejected.
 - `device/page.py` puts browser version, installer and rescue file into one page: that is what is handed over.
+- The website https://hardweizen.github.io/olxr2-boris-fm1/ is the folder `docs/` of `main`, built by GitHub Pages (Jekyll, layout and CSS of its own).
+  With every release copy the page that is handed over to `docs/synth/index.html` and raise the versions in `docs/manual/index.md`.
+- The manual, `docs/manual/index.md`, is for LXR-02, FM-1 and browser, and the same file is in the LXR's repository (with `docs/lxr.jpg` and `docs/fm1.jpg`):
+  change both. It is in our own words: no text or pictures from Erica Synths' manual.
 - `device/flashdisk.c` has its own test on the PC: `device/test/flashdisk_test.c`.
 - Before a commit: `web/build.sh && node test/run.js`, and for the device the simulator with `device/test/first.txt` and `device/test/fuzz.py`.
 - `docs/BUILDING.md` has the build steps and the differences in detail, the README only the short version. Release texts: `.github/releases/`.

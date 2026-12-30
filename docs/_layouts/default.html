@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page.title }}</title>
+<meta name="description" content="{{ page.description }}">
+<link rel="stylesheet" href="{{ page.root }}site.css">
+</head>
+<body class="{{ page.class }}">
+<header class="top"><a class="name" href="{{ page.root }}">OLXR2+boris</a>
+<nav aria-label="Pages"><a href="{{ page.root }}synth/">Synth</a> <a href="{{ page.root }}manual/">Manual</a> <a href="https://github.com/hardweizen/olxr2-boris">LXR-02 on GitHub</a> <a href="https://github.com/hardweizen/olxr2-boris-fm1">FM-1 on GitHub</a></nav></header>
+<main>
+{{ content }}
+</main>
+<footer>
+<p>Not official Erica Synths or M-VAVE firmware, and not affiliated with or approved by either. "Erica Synths", "LXR" and "LXR-02" are trademarks of Erica Synths, the FM-1 is a product of M-VAVE.</p>
+<p>Free software under the GPL-3.0, without any warranty: <a href="https://github.com/hardweizen/olxr2-boris-fm1">source code</a>, <a href="https://github.com/hardweizen/olxr2-boris-fm1/blob/main/NOTICE.md">licences and credits</a>.</p>
+</footer>
+</body>
+</html>
