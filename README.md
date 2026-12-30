@@ -27,7 +27,7 @@ apart: a ZIP takes them across.
 1. Open [the same page](https://hardweizen.github.io/olxr2-boris-fm1/synth/#install) in Chrome, Edge or Brave and connect the FM-1 by USB.
 2. Press **Install** at the bottom of the page and don't unplug the cable while it writes.
 
-What M-VAVE's firmware has saved on the FM-1 may be lost. **Back to the stock firmware** on the same page puts M-VAVE's own firmware back.
+What the firmware before it has saved on the FM-1, M-VAVE's or another one, may be lost. **Back to the stock firmware** on the same page puts M-VAVE's own firmware back.
 If the FM-1 no longer starts, `olxr2-boris-fm1-0.22.1b-rescue.py` can bring it back from a Linux computer: the page says how.
 
 ## What it does

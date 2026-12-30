@@ -30,3 +30,5 @@
 - `docs/BUILDING.md` has the build steps and the differences in detail, the README only the short version. Release texts: `.github/releases/`.
 - As long as the version is a beta (`0.22.1b`), README and every release text have the beta note word for word, as in the LXR's repository.
   `build.py --release` takes no letters: 0.22.1b is the package 0.22.1. Releases are named "OLXR2+boris for the FM-1 <version> - <changes>".
+- `fmhub.json` and `docs/card.png` are the card on The Firmware Hub (thefirmwarehub.com), read from `main`. It offers the newest release with a `.fwsc`,
+  so every release needs the package attached.
