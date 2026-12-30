@@ -10,16 +10,20 @@ sound, same sequencer, same menus, and as close to the original layout as the FM
 
 Not official Erica Synths or M-VAVE firmware, and not affiliated with or approved by either. You install it at your own risk.
 
+**Play it in the browser:** [hardweizen.github.io/olxr2-boris-fm1](https://hardweizen.github.io/olxr2-boris-fm1/) · **Manual:** [read it](https://hardweizen.github.io/olxr2-boris-fm1/manual/)
+
 **Download:** [Releases](https://github.com/hardweizen/olxr2-boris-fm1/releases) · **All buttons and functions:** [cheat sheet](cheatsheet.md)
 
 ## Try it without an FM-1
 
-Download `olxr2-boris-fm1-0.22b.html` and open it with a double click. It is one file and needs no web server and no internet. You can play it with
-mouse, computer keyboard or MIDI, on the panel of the FM-1 or of the original LXR-02.
+[Open it in your browser](https://hardweizen.github.io/olxr2-boris-fm1/synth/). You can play it with mouse, computer keyboard or MIDI, on the panel of the FM-1 or of the original LXR-02.
+
+To have it offline, download `olxr2-boris-fm1-0.22b.html` from the releases and open it with a double click. It is one file and needs no web server and
+no internet. Website and downloaded file keep their projects apart: a ZIP takes them across.
 
 ## Install it on an FM-1
 
-1. Open the same page in Chrome, Edge or Brave and connect the FM-1 by USB.
+1. Open [the same page](https://hardweizen.github.io/olxr2-boris-fm1/synth/#install) in Chrome, Edge or Brave and connect the FM-1 by USB.
 2. Press **Install** at the bottom of the page and don't unplug the cable while it writes.
 
 What M-VAVE's firmware has saved on the FM-1 may be lost. **Back to the stock firmware** on the same page puts M-VAVE's own firmware back.

@@ -1,0 +1,19 @@
+# The website https://hardweizen.github.io/olxr2-boris-fm1/, made by GitHub Pages from this folder
+title: OLXR2+boris
+exclude: [BUILDING.md]
+defaults:
+  - scope: { path: "index.md" }
+    values:
+      layout: default
+      title: OLXR2+boris, a drum machine for techno and playing live
+      description: Custom firmware for the Erica Synths LXR-02 and the M-VAVE FM-1. Play it in the browser, read the manual, install it.
+      root: ./
+  - scope: { path: "manual" }
+    values:
+      layout: default
+      title: "Manual: OLXR2+boris for LXR-02, FM-1 and browser"
+      description: How to play OLXR2+boris on the LXR-02, the FM-1 and in the browser, from the first beat to USB audio.
+      root: ../
+# links and pictures stay as they are written
+relative_links: { enabled: false }
+optional_front_matter: { remove_originals: true }

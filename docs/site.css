@@ -1,0 +1,26 @@
+/* OLXR2+boris, the website. SPDX-License-Identifier: GPL-3.0-only. Colours as on the synth page */
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; background: #f4f2ee; color: #222; font: 17px/1.6 "Segoe UI", "Helvetica Neue", "DejaVu Sans", sans-serif; }
+a { color: #b3180c; } a:focus-visible { outline: 3px solid #b3180c; outline-offset: 3px; }
+.top, main, footer { max-width: 1000px; margin: 0 auto; padding: 0 20px; }
+.top { display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: baseline; padding-top: 18px; padding-bottom: 14px; }
+.name { font-weight: bold; font-size: 20px; color: #222; text-decoration: none; }
+.top nav { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 16px; }
+footer { font-size: 14px; color: #55514a; border-top: 1px solid #c9c5bd; margin-top: 56px; padding-top: 14px; padding-bottom: 32px; } footer p { margin: 4px 0; }
+h1 { font-size: 40px; line-height: 1.15; margin: 28px 0 12px; text-wrap: balance; }
+h2 { font-size: 26px; line-height: 1.25; margin: 52px 0 10px; } h3 { font-size: 19px; margin: 30px 0 6px; }
+p, li { max-width: 72ch; } p:has(img) { max-width: none; } li { margin: 4px 0; }
+img { display: block; width: 100%; height: auto; border-radius: 12px; margin: 20px 0; }
+/* what the display shows, in the red of the LXR-02 */
+code { background: #111; color: #ff7466; border-radius: 4px; padding: 1px 6px; font: .88em/1.5 ui-monospace, "Cascadia Mono", Menlo, "DejaVu Sans Mono", monospace; white-space: nowrap; }
+blockquote { margin: 24px 0; padding: 12px 18px; background: #fff; border: 1px solid #c9c5bd; border-radius: 10px; } blockquote p { margin: 6px 0; }
+table { display: block; overflow-x: auto; border-collapse: collapse; margin: 14px 0 20px; font-size: 16px; }
+th, td { text-align: left; vertical-align: top; padding: 7px 18px 7px 0; border-bottom: 1px solid #d8d4cb; } th { font-size: 14px; color: #55514a; }
+.go { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0 8px; }
+.go a { padding: 11px 22px; border: 2px solid #222; border-radius: 10px; color: #222; font-weight: bold; text-decoration: none; }
+.go a.first { background: #b3180c; border-color: #b3180c; color: #fff; } .go a:hover { background: #222; border-color: #222; color: #fff; }
+.toc { background: #fff; border: 1px solid #c9c5bd; border-radius: 10px; padding: 8px 20px; margin: 24px 0; }
+.toc ol { columns: 2; column-gap: 40px; padding-left: 26px; margin: 8px 0; } .toc li { break-inside: avoid; }
+@media (max-width: 640px) { h1 { font-size: 32px; } .toc ol { columns: 1; } body { font-size: 16px; } }
+@media print { .top, .toc { display: none; } body { background: #fff; font-size: 11pt; } }
