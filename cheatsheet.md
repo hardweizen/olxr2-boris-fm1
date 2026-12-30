@@ -1,4 +1,4 @@
-# Cheat sheet: OLXR2+boris for the FM-1 0.19
+# Cheat sheet: OLXR2+boris for the FM-1 0.19.1
 
 Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsheet.md). Here is where it is on the FM-1.
 
@@ -54,7 +54,7 @@ Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsh
 - No questions about the card (`Load waves?`, `SD card to USB?`) in CONFIG.
 - MIDI and audio over USB in both directions, see [USB audio](#usb-audio).
 - The sound pauses in small pieces when the load goes beyond 92 %, so that buttons and display keep working.
-- Two crashes in a row while starting: SAFE MODE, from which a firmware can be installed. PLAY tries again.
+- Two crashes in a row while starting: SAFE MODE, from which a firmware can be installed. PLAY tries again. Four in a row: the chip's own update mode (nothing starts), for the rescue file (README).
 
 ## USB audio
 

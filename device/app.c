@@ -17,6 +17,7 @@
 #define MOST_US (BLOCK_US * 92u / 100u)
 
 static volatile uint8_t isPanic;
+static volatile uint8_t isStarted;		/* app_init() is done */
 static volatile uint32_t load_gaps;
 #ifdef PLAT_HOST
 static uint8_t load_isOn;
@@ -41,13 +42,13 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 #ifdef PLAT_HOST
 	load_isOn = 1;
 #endif
-	if(isPanic || owed >= MOST_US)
+	if(isPanic || !isStarted || owed >= MOST_US)
 	{
 		uint32_t i;
 		for(i=0;i<2*n;i++)
 			lr[i] = 0;
-		owed = isPanic ? 0 : owed - MOST_US;
-		load_gaps += !isPanic;
+		load_gaps += owed >= MOST_US;
+		owed = owed >= MOST_US ? owed - MOST_US : 0;
 		return;
 	}
 	usb_sent = 0;
@@ -131,6 +132,7 @@ int flashdisk_flashWrite(uint32_t offset, const void *data, uint32_t size)
 		uint32_t n = 256u - offset % 256u, i;
 		n = n > size ? size : n;
 #ifndef PLAT_HOST
+		fm1_wdt_feed();
 		if(lxr_isPlaying())
 		{
 			const uint32_t count = lxr_renderCount, start = plat_ticks24();
@@ -163,6 +165,7 @@ void app_init(void)
 	plat_usb_audio_route(1);
 	/* it calculates voices. Without it the first core does everything */
 	plat_cpu2_set(1);
+	isStarted = 1;
 }
 
 /* -------------------------------------------------------------- display --- */
@@ -197,9 +200,11 @@ static int draw(void)
 		else
 			fm1_screenDraw();
 		cv_blit(0, strip_y);
-		app_input_only();
 		if(!splash_until)
+		{
+			app_input_only();
 			lxr_events();
+		}
 		if(number != draws)
 			return 0;
 	}
@@ -258,6 +263,15 @@ void app_input_only(void)
 	static uint32_t buttons, keys;
 	const uint32_t b = plat_buttons(), k = plat_keys();
 	uint32_t i;
+#ifdef PLAT_HOST
+	/* on the device plat_enc() switches the interrupts on, whatever they were: never before the start is complete (the start
+	 * screen in 0.18 and 0.19 did, and the sound began without the LXR) */
+	if(!isStarted)
+	{
+		fprintf(stderr, "FAIL: the panel is read before app_init() is done\n");
+		abort();
+	}
+#endif
 	/* released ones first: COPY and SHIFT must not hang over */
 	for(i=0;i<NB;i++)
 		if((b ^ buttons) >> i & 1u)

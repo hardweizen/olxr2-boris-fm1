@@ -28,7 +28,7 @@ html = (WEB / "installer.html").read_text(encoding="utf-8")
 html = once(html, '<p><a href="../" data-t="manual">Back to {{NAME}}</a></p>', "")
 html, n = re.subn(r'(?<=    bakh: )"Back up first\.", confirmbak: "[^"]*"',
                   '"Your own sounds:", confirmbak: "what the FM-1\'s present firmware has saved may be lost. This page can\'t '
-                  'back it up. {{NAME}} itself saves nothing yet."', html)
+                  'back it up. What {{NAME}} has saved stays."', html)
 html, m = re.subn(r'(?<=    bakok: )"I\'ve backed up[^"]*"', '"I have nothing on the FM-1 that I need to keep."', html)
 if (n, m) != (1, 1):
     sys.exit("installer: the backup's texts not found")

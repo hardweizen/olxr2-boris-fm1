@@ -3,7 +3,7 @@
 The drum machine firmware [OLXR2+boris](https://github.com/hardweizen/OLXR2-boris) for the Erica Synths LXR-02, on the M-VAVE FM-1. Same
 sound, same sequencer, same menus and as close to the original layout as the FM-1's panel allows.
 
-**State: version 0.19.** The browser version is complete. For the FM-1 itself there is a test version: sound, display, buttons, saving,
+**State: version 0.19.1.** The browser version is complete. For the FM-1 itself there is a test version: sound, display, buttons, saving,
 USB MIDI and, new in 0.19, USB audio.
 
 > Not official Erica Synths or M-VAVE firmware, and not affiliated with or approved by either.
@@ -28,6 +28,11 @@ on the page's card if it has no folder `wavetable`; with files of your own in th
 
 Open `olxr2-boris-fm1-installer.html` in Chrome or Edge, connect the FM-1 by USB, press **Install**. The same page puts M-VAVE's firmware back
 (**Back to the stock firmware**, with the file from M-VAVE's site). What M-VAVE's firmware has saved on the FM-1 may be lost.
+
+If a firmware crashes before the page can reach the FM-1 (0.18 and 0.19 do, don't install them), `olxr2-boris-fm1-<version>-rescue.py` writes this one
+through the chip's own update mode. After four failed starts in a row, without switching off in between, the FM-1 goes there by itself. On Linux, with
+`python3-usb` installed: `sudo python3 olxr2-boris-fm1-<version>-rescue.py`. It saves the whole memory to a file first and asks before it writes.
+It is made by `device/rescue.py PACKAGE.fwsc VERSION OUT.py` and tested by `device/test/rescue_test.py`, not yet on a real FM-1.
 
 ## How it is built
 

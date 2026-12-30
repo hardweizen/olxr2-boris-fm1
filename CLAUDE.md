@@ -12,5 +12,8 @@
   Nothing in the interrupt may touch the card.
 - USB audio: `usbAudio_*` in `device/platform.c`, `app_usb*` in `device/app.c`. The LXR's blocks go to the computer one by one, 64 frames; the
   display is drawn in strips of 24 rows to have the RAM for it.
+- The start screen (`app_splash`) runs before `app_init()` and before SAFE MODE: a crash there leaves only the chip's update mode (`device/rescue.py`).
+  `plat_enc()` and `plat_unlock()` switch the interrupts on, whatever they were: nothing before `app_init()` may read the panel. The simulator has no
+  interrupts; it stops when the panel is read too early.
 - `device/flashdisk.c` has its own test on the PC: `device/test/flashdisk_test.c`.
 - Before a commit: `web/build.sh && node test/run.js`, and for the device the simulator with `device/test/first.txt` and `device/test/fuzz.py`.
