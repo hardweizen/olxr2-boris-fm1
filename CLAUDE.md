@@ -15,5 +15,8 @@
 - The start screen (`app_splash`) runs before `app_init()` and before SAFE MODE: a crash there leaves only the chip's update mode (`device/rescue.py`).
   `plat_enc()` and `plat_unlock()` switch the interrupts on, whatever they were: nothing before `app_init()` may read the panel. The simulator has no
   interrupts; it stops when the panel is read too early.
+- "Memory to USB": `menu_cardToUsb()` of the LXR's menu, its `usbCard_*` in `device/platform.c`, the blocks in `device/app.c`. In the simulator `FM1_DISK_COMMAND`
+  plays the computer: it changes the file `$IMAGE` (mtools), then the disk is ejected.
+- `device/page.py` puts browser version, installer and rescue file into one page: that is what is handed over.
 - `device/flashdisk.c` has its own test on the PC: `device/test/flashdisk_test.c`.
 - Before a commit: `web/build.sh && node test/run.js`, and for the device the simulator with `device/test/first.txt` and `device/test/fuzz.py`.

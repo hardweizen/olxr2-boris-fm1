@@ -1,4 +1,4 @@
-# Cheat sheet: OLXR2+boris for the FM-1 0.19.1
+# Cheat sheet: OLXR2+boris for the FM-1 0.20
 
 Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsheet.md). Here is where it is on the FM-1.
 
@@ -43,15 +43,20 @@ Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsh
 - **SHIFT + PROJECT**: what costs how much, on three pages; the fourth press leaves them. 1: both processor cores, each voice, the effects together
   (the highest of the last second), and how many blocks came too late since switching on. 2: the most that each engine has cost for one voice.
   3: the same for compressor, EQ, reverb, DJ filter and the effects. `-`: not played yet. SHIFT + MORPH starts pages 2 and 3 again.
-- **CONFIG, last screen**: `dis` brightness of the text, 1 to 16. `led` brightness of the buttons: 16 full, the unlit ones glow; 15 (as delivered)
+- **CONFIG, 5th screen**: `dis` brightness of the text, 1 to 16. `led` brightness of the buttons: 16 full, the unlit ones glow; 15 (as delivered)
   about an eighth of it; 14 to 1 darker still. Both are kept, saved two seconds after the last change as soon as the sequencer stands still.
 - **LOAD and SAVE** work as on the LXR: kits, patterns, songs, projects and settings are kept in the FM-1's own memory. As there, changes to the current
   kit and pattern are saved by themselves two seconds after the last one, and are back after switching on; SAVE + PROJECT keeps everything together.
 - There is room for about ten projects with few patterns, less with full ones. `Memory is full!`: the save was not done, the saved projects stay as
   they are. Save over one that you don't need any more.
-- Saving a project takes some seconds while the sequencer runs. The sound goes on, a short gap is possible. `dis` and `led` don't belong to a project.
+- Saving a project takes some seconds while the sequencer runs. The sound goes on, a short gap is possible. While the sequencer stands still, the lights are
+  off during a longer save. `dis` and `led` don't belong to a project.
 - 32 patterns. The engine `stream` needs a card and is silent. `wavetable` has the five wavetables that come with it.
-- No questions about the card (`Load waves?`, `SD card to USB?`) in CONFIG.
+- **CONFIG, last screen, `Memory to USB?`**: PUSH turns the FM-1 into a drive of the computer, to back up projects or copy them between FM-1 and LXR-02
+  (folders `proj00` to `proj31`). Sound, MIDI and audio over USB stop meanwhile. **Eject the drive on the computer**, that ends it. PUSH ends it too: at once
+  if no computer is there, otherwise only when pressed twice. Load a project again to hear what has changed.
+- The drive shows 2 MB, but it is 252 KB with compression: kits and patterns shrink, samples don't fit. A write error on the computer means it is full.
+- No question `Load waves?` in CONFIG.
 - MIDI and audio over USB in both directions, see [USB audio](#usb-audio).
 - The sound pauses in small pieces when the load goes beyond 92 %, so that buttons and display keep working.
 - Two crashes in a row while starting: SAFE MODE, from which a firmware can be installed. PLAY tries again. Four in a row: the chip's own update mode (nothing starts), for the rescue file (README).

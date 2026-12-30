@@ -3,8 +3,8 @@
 The drum machine firmware [OLXR2+boris](https://github.com/hardweizen/OLXR2-boris) for the Erica Synths LXR-02, on the M-VAVE FM-1. Same
 sound, same sequencer, same menus and as close to the original layout as the FM-1's panel allows.
 
-**State: version 0.19.1.** The browser version is complete. For the FM-1 itself there is a test version: sound, display, buttons, saving,
-USB MIDI and, new in 0.19, USB audio.
+**State: version 0.20.** The browser version is complete. For the FM-1 itself there is a test version: sound, display, buttons, saving,
+USB MIDI, USB audio and, new in 0.20, its memory as a drive of the computer.
 
 > Not official Erica Synths or M-VAVE firmware, and not affiliated with or approved by either.
 
@@ -26,7 +26,7 @@ on the page's card if it has no folder `wavetable`; with files of your own in th
 
 ## On an FM-1 (test version)
 
-Open `olxr2-boris-fm1-installer.html` in Chrome or Edge, connect the FM-1 by USB, press **Install**. The same page puts M-VAVE's firmware back
+The page of a release (`olxr2-boris-fm1-<version>.html`) has the installer and the rescue file below the synth. Open it, or `olxr2-boris-fm1-installer.html` alone, in Chrome or Edge, connect the FM-1 by USB, press **Install**. The same page puts M-VAVE's firmware back
 (**Back to the stock firmware**, with the file from M-VAVE's site). What M-VAVE's firmware has saved on the FM-1 may be lost.
 
 If a firmware crashes before the page can reach the FM-1 (0.18 and 0.19 do, don't install them), `olxr2-boris-fm1-<version>-rescue.py` writes this one
@@ -55,6 +55,9 @@ For the FM-1 (the compiler comes from JieLi, Linux or Docker):
 fm1-base/tools/setup_toolchain.sh --only jieli,ac79-sdk
 python3 fm1-base/tools/build.py device --release $(cat VERSION)
 python3 device/installer.py device/build/olxr2-boris-fm1-$(cat VERSION).fwsc $(cat VERSION) build/olxr2-boris-fm1-installer.html
+python3 device/rescue.py device/build/olxr2-boris-fm1-$(cat VERSION).fwsc $(cat VERSION) build/olxr2-boris-fm1-rescue.py
+# all of it in one page
+python3 device/page.py build/olxr2-boris-fm1.html build/olxr2-boris-fm1-installer.html build/olxr2-boris-fm1-rescue.py $(cat VERSION) build/olxr2-boris-fm1-$(cat VERSION).html
 # the simulator, with a script of button presses (gcc-multilib):
 CC=device/test/cc32 python3 fm1-base/tools/build.py device --host
 device/build/host/olxr2-boris-fm1_host device/test/first.txt /tmp

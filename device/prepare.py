@@ -25,7 +25,9 @@ CHANGES = {
     # and two settings in the config menu, 1 to 16: brightness of display and buttons
     "Core/Inc/Parameters.h": [(r"#define NUM_KIT_SLOTS 64", "#define NUM_KIT_SLOTS 32", 1),
                               (r"(?m)^(\tPAR_MENU_WRAP,.*)$", r"\1\n\tPAR_FM1_DISPLAY,\n\tPAR_FM1_BUTTONS,", 1)],
-    "Core/Inc/menu/menu.h": [(r"(?m)^(\t(TEXT|SHORT|LONG)_MENU_WRAP,.*)$", r"\1\n\t\2_FM1_DISPLAY,\n\t\2_FM1_BUTTONS,", 3)],
+    "Core/Inc/menu/menu.h": [(r"#define CARD_SUB_PAGE 4", "#define CARD_SUB_PAGE 3", 1),
+                             (r"#define LOAD_WAVES_SUB_PAGE 3", "#define LOAD_WAVES_SUB_PAGE 7", 1),
+                             (r"(?m)^(\t(TEXT|SHORT|LONG)_MENU_WRAP,.*)$", r"\1\n\t\2_FM1_DISPLAY,\n\t\2_FM1_BUTTONS,", 3)],
     "Core/Inc/menu/MenuText.h": [(r'(?m)^(\t\{"wrp"\},.*)$', r'\1\n\t{"dis"},\n\t{"led"},', 1),
                                  (r'(?m)^(\t\{"Menu wrap"\},.*)$', r'\1\n\t{"Display"},\n\t{"Buttons"},', 1),
                                  (r'"USB3\+4 to Reverb"', '"USB to Reverb"', 1)],
@@ -61,16 +63,24 @@ CHANGES = {
     "Core/Src/Soundengine/DSPAudio/ShardVoice.c": [
         (r"(?m)^(\t+)(float|int16_t) (\w+)\[SHARD_BLOCK_SIZE\];",
          r"\1static \2 \3Of[2][SHARD_BLOCK_SIZE]; \2* const \3 = \3Of[app_core()];", 3)],
-    # no card: its two questions in the config menu
+    # no wavetables from a card: one of its two questions in the config menu
     # USB audio: usb is always on (it costs nothing until a computer listens or plays), and there is no second pair of channels
     "Core/Inc/menu/menuPages.h": [
         (r"\bTEXT_USB_AUDIO,\s*TEXT_USB_12,\s*TEXT_USB_34,", "TEXT_USB_12, TEXT_EMPTY, TEXT_EMPTY,", 1),
         (r"\bPAR_USB_AUDIO,\s*PAR_USB_12,\s*PAR_USB_34\b", "PAR_USB_12, PAR_NONE, PAR_NONE", 1),
-                                  (r"\bTEXT_(?:LOAD_WAVES|CARD),", "TEXT_EMPTY,", 2),
+                                  # (its place goes to the next one)
+                                  (r"\bTEXT_LOAD_WAVES,", "TEXT_CARD,", 1),
+                                  (r"\bTEXT_CARD,(?=TEXT_EMPTY,TEXT_EMPTY,TEXT_EMPTY,TEXT_EMPTY,TEXT_EMPTY,TEXT_EMPTY,TEXT_EMPTY,\r?\n\t\t\tPAR_NONE,PAR_NONE,PAR_NONE,PAR_NONE,PAR_NONE,PAR_NONE,PAR_NONE,PAR_NONE\r?\n\t\t\},\{\r?\n)", "TEXT_EMPTY,", 1),
                                   (r"\bTEXT_MENU_WRAP,TEXT_EMPTY,TEXT_EMPTY,", "TEXT_MENU_WRAP,TEXT_FM1_DISPLAY,TEXT_FM1_BUTTONS,", 1),
                                   (r"\bPAR_MENU_WRAP,PAR_NONE,PAR_NONE,", "PAR_MENU_WRAP,PAR_FM1_DISPLAY,PAR_FM1_BUTTONS,", 1)],
     # SHIFT + PROJECT: the three pages of src/fm1_load.c
     "Core/Src/menu/menu.c": [(r'"SD Card error:"', '"Memory error:"', 3),
+                             # the files as a drive of the computer
+                             (r'"SD card to USB\?<"', '"Memory to USB? <"', 1),
+                             (r'"Card on computer"', '"Memory on USB"', 2),
+                             (r'"Card ejected"', '"Ejected"', 1),
+                             (r'"Reading card"', '"Reading memory"', 1),
+                             (r"(\t\telse\r?\n\t\t\t)menu_loadChangedWaves\(\);", r"\1{ extern void fm1_cardIsBack(void); fm1_cardIsBack(); }", 1),
                              (r'lcd_string\("Disk error!"\);', '{ extern uint32_t flashdisk_used(void); lcd_string(flashdisk_used() >= 98 ? "Memory is full!" : "Write error!"); }', 1),
                              (r"mixer_usbInput\[1\] = value;", "mixer_usbInput[1] = MIXER_USB_INPUT_OFF;", 1),
                              (r"\(menu_cpuMeterShown \+ 1\) % 6", "(menu_cpuMeterShown + 1) % 4", 1),

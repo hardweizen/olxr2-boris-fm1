@@ -89,12 +89,9 @@ HAL_StatusTypeDef HAL_FLASH_Lock(void)		{ return HAL_OK; }
 HAL_StatusTypeDef HAL_FLASHEx_Erase(FLASH_EraseInitTypeDef* erase, uint32_t* err)	{ (void)erase; *err = 0; return HAL_ERROR; }
 HAL_StatusTypeDef HAL_FLASH_Program(uint32_t type, uint32_t address, uint64_t data)	{ (void)type; (void)address; (void)data; return HAL_ERROR; }
 
-//only the dialog "SD card to USB?" asks directly and waits for a click: it gets one
-uint8_t encode_readButton(void)
-{
-	static uint8_t button;
-	return button ^= 1;
-}
+//only the dialog "Memory to USB?" asks directly
+static volatile uint8_t card_isPushed;
+uint8_t encode_readButton(void)	{ return card_isPushed; }
 int8_t encode_read4(void)	{ return 0; }
 
 //----------------------------------------------------------------------- the main loop and the audio interrupt
@@ -319,10 +316,7 @@ void lxr_midiIn(uint32_t status, uint32_t data1, uint32_t data2)
 }
 void usbAudio_setLayout(uint8_t layout)	{ (void)layout; }
 uint8_t usbAudio_isStereo(void)	{ return 0; }
-void usbAudio_setCard(uint8_t on)	{ (void)on; }
-uint8_t usbAudio_isCardConnected(void)	{ return 0; }
 void usbAudio_task(void)	{}
-void usbAudio_poll(void)	{}
 static uint32_t render_frame;		//the frame of app_render()'s block that is calculated now
 //what the computer plays: the LXR's channels 1+2, and the same on 3+4, which only the reverb gets
 const int16_t* usbAudio_receive(uint32_t frames)
@@ -347,10 +341,33 @@ int32_t* usbAudio_beginSend(uint32_t frames)
 	return app_usbIsRecording() ? (int32_t*)sampleStream_ring : NULL;
 }
 void usbAudio_endSend(uint32_t frames)	{ app_usbSend((int32_t*)sampleStream_ring, frames); }
-void usbCard_start(uint8_t* buffer, uint32_t size)	{ (void)buffer; (void)size; }
-uint8_t usbCard_isEjected(void)	{ return 1; }
+
+//----------------------------------------------------------------------- memory to USB: menu_cardToUsb() of menu.c
+static uint8_t card_state, card_isOn;
+static uint8_t* card_buffer;	//sampleStream_ring
+void usbCard_start(uint8_t* buffer, uint32_t size)	{ (void)size; card_buffer = buffer; card_state = APP_DISK_WAITING; }
+void usbAudio_setCard(uint8_t on)
+{
+	wait_begin();
+	card_isPushed = 1;		//the click that began it. (Its release comes)
+	card_isOn = on;
+	app_disk(on ? card_buffer : 0);
+	wait_end();
+}
+//the interrupt runs, silent
+void usbAudio_poll(void)
+{
+	wait_begin();
+	card_state = (uint8_t)app_diskPoll();
+	wait_end();
+}
+uint8_t usbAudio_isCardConnected(void)	{ return card_state != APP_DISK_WAITING; }
+uint8_t usbCard_isEjected(void)		{ return card_state == APP_DISK_EJECTED; }
 uint8_t usbCard_wasRemoved(void)	{ return 0; }
-uint8_t usbCard_wasActive(void)	{ return 0; }
+uint8_t usbCard_wasActive(void)		{ return (uint8_t)app_diskIsBusy(); }
+static void card_forgetFree(void);
+//the computer has deleted files, too
+void fm1_cardIsBack(void)	{ card_forgetFree(); }
 
 //----------------------------------------------------------------------- panel, in the main loop
 #define NUM_EVENTS 64		//a power of 2
@@ -360,6 +377,17 @@ static uint32_t events_in, events_out, events_time;
 
 static void event_put(const uint8_t what, const int8_t value)
 {
+	//during "Memory to USB" there is only PUSH, but what is held must be let go afterwards
+	static uint64_t held;
+	if(card_isOn)
+	{
+		if(what == FM1_KEY_0 + 25)
+			card_isPushed = value != 0;
+		if(what & EVENT_ENCODER || value || !(held >> what & 1))
+			return;
+	}
+	if(!(what & EVENT_ENCODER))
+		held = value ? held | 1ull << what : held & ~(1ull << what);
 	if(events_in - events_out >= NUM_EVENTS)
 		return;
 	events[events_in % NUM_EVENTS].what = what;

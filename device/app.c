@@ -120,7 +120,35 @@ void app_unlock(uint32_t was)	{ plat_unlock(was); }
 
 /* ---------------------------------------------------------------- flash --- */
 const uint8_t *flashdisk_flash(uint32_t offset)	{ return plat_data(FLASHDISK_START + offset); }
-int flashdisk_flashErase(uint32_t offset)		{ return plat_data_erase(FLASHDISK_START + offset) == 0; }
+/* the flash stops the interrupts, and with them the scan of the lights: the column that is on would flash up. So they are off
+ * meanwhile, and stay off when a lot is written (a project). Not while the sequencer runs: it is played with them */
+static struct { uint32_t at, num; uint8_t isDark; } flash;
+static uint32_t flash_begin(const uint32_t weight)
+{
+	const uint32_t now = plat_ms();
+	uint32_t was;
+	flash.num = now - flash.at > 100u ? weight : flash.num + weight;
+	flash.at = now;
+	if(flash.num > 12u && !flash.isDark && !lxr_isPlaying())
+	{
+		flash.isDark = 1;
+		plat_lights(0, 0, 0, 0, 0);
+		plat_lights_mid(0, 0);
+	}
+	was = plat_lock();
+#ifndef PLAT_HOST
+	fm1__led_lines(0);
+#endif
+	return was;
+}
+int flashdisk_flashErase(uint32_t offset)
+{
+	const uint32_t was = flash_begin(20u);
+	const int ok = plat_data_erase(FLASHDISK_START + offset) == 0;
+	plat_unlock(was);
+	flash.at = plat_ms();
+	return ok;
+}
 /* writing stops both cores for up to a millisecond or two: while the sequencer runs, only right after a block of sound is
  * ready, and one page for each */
 int flashdisk_flashWrite(uint32_t offset, const void *data, uint32_t size)
@@ -129,7 +157,8 @@ int flashdisk_flashWrite(uint32_t offset, const void *data, uint32_t size)
 	const uint8_t *from = data;
 	while(size)
 	{
-		uint32_t n = 256u - offset % 256u, i;
+		uint32_t n = 256u - offset % 256u, i, was;
+		int ok;
 		n = n > size ? size : n;
 #ifndef PLAT_HOST
 		fm1_wdt_feed();
@@ -142,7 +171,10 @@ int flashdisk_flashWrite(uint32_t offset, const void *data, uint32_t size)
 #endif
 		for(i=0;i<n;i++)
 			page[i] = from[i];
-		if(plat_data_write(FLASHDISK_START + offset, page, n) != 0)
+		was = flash_begin(1u);
+		ok = plat_data_write(FLASHDISK_START + offset, page, n) == 0;
+		plat_unlock(was);
+		if(!ok)
 			return 0;
 		offset += n;
 		from += n;
@@ -150,6 +182,67 @@ int flashdisk_flashWrite(uint32_t offset, const void *data, uint32_t size)
 	}
 	return 1;
 }
+
+/* ------------------------------------------------------ memory to USB --- */
+static uint8_t *disk_buffer;
+static uint32_t polls;		/* since it began (the simulator) */
+static const uint8_t *disk_read(uint32_t sector)	{ return flashdisk_read(sector, disk_buffer) ? disk_buffer : 0; }
+static int disk_write(uint32_t sector, const uint8_t *data)	{ return flashdisk_write(sector, data) ? 0 : -1; }
+static const plat_disk_t disk = { .blocks = FLASHDISK_SECTORS, .read = disk_read, .write = disk_write, .vendor = "OLXR2",
+		.product = "FM-1 memory", .read_fails = 1 };
+void app_disk(uint8_t *buffer)
+{
+	polls = 0;
+	disk_buffer = buffer ? buffer : disk_buffer;
+	plat_disk_mode(buffer ? &disk : 0);
+}
+int app_diskIsBusy(void)	{ return plat_disk_idle_ms() < 100u; }
+#ifndef PLAT_HOST
+int app_diskPoll(void)
+{
+	const int state = plat_disk_poll();
+	app_input_only();		/* PUSH */
+	return state == PLAT_DISK_EJECTED ? APP_DISK_EJECTED : state == PLAT_DISK_MOUNTED ? APP_DISK_CONNECTED : APP_DISK_WAITING;
+}
+#else
+/* the simulator's computer: FM1_DISK_COMMAND changes a file with the disk's content ($IMAGE), then it ejects the disk */
+int app_diskPoll(void)
+{
+	static uint8_t old[FLASHDISK_SECTORS][FLASHDISK_SECTOR], data[FLASHDISK_SECTORS][FLASHDISK_SECTOR];
+	const char *command = getenv("FM1_DISK_COMMAND"), *image = getenv("IMAGE");
+	uint32_t i;
+	FILE *f;
+	polls++;
+	if(!command || !image)
+	{
+		/* PUSH is let go, and pressed again; the other things have no effect */
+		if(polls == 100 || polls == 220)
+			lxr_button(FM1_KEY_0 + 25, 0);
+		if(polls == 150)
+			lxr_button(FM1_PLAY, 1);
+		if(polls == 160)
+			lxr_encoder(FM1_ENC_KNOB_1, 5);
+		if(polls == 200)
+			lxr_button(FM1_KEY_0 + 25, 1);
+		return APP_DISK_WAITING;
+	}
+	if(polls != 2)
+		return polls < 2 ? APP_DISK_WAITING : APP_DISK_EJECTED;
+	for(i=0;i<disk.blocks;i++)
+		memcpy(old[i], disk.read(i), FLASHDISK_SECTOR);
+	f = fopen(image, "wb");
+	fwrite(old, 1, sizeof(old), f);
+	fclose(f);
+	printf("disk: the command returns %d\n", system(command));
+	f = fopen(image, "rb");
+	i = (uint32_t)fread(data, 1, sizeof(data), f);
+	fclose(f);
+	for(i=0;i<disk.blocks;i++)
+		if(memcmp(old[i], data[i], FLASHDISK_SECTOR) && disk.write(i, data[i]) != 0)
+			printf("disk: sector %u can't be written\n", i);
+	return APP_DISK_CONNECTED;
+}
+#endif
 
 static uint32_t savedLight;
 
@@ -217,6 +310,23 @@ static void draw_new(void)
 		lxr_screenDone();
 }
 
+static void show_lights(uint64_t lights, uint32_t level);
+static void update_lights(void)
+{
+	static uint64_t shown;
+	static uint32_t shownLight;
+	const uint64_t lights = lxr_lights();
+	const uint32_t light = lxr_brightness();
+	if(flash.isDark && plat_ms() - flash.at < 150u)
+		return;
+	if(lights == shown && light == shownLight && !flash.isDark)
+		return;
+	flash.isDark = 0;
+	shown = lights;
+	shownLight = light;
+	show_lights(lights, light >> 8);
+}
+
 void app_pump(void)
 {
 	static uint32_t fed;
@@ -235,7 +345,10 @@ void app_pump(void)
 	}
 #endif
 	if(!splash_until)
+	{
+		update_lights();
 		draw_new();
+	}
 }
 
 void app_splash(void)
@@ -333,20 +446,17 @@ void app_ui_init(void)
 void app_frame(void)
 {
 	static uint32_t shown_at;
-	static uint64_t shown;
 	const uint32_t now = plat_ms();
 	const uint64_t lights = lxr_lights();
-	static uint32_t shownLight, light_at;
+	static uint32_t changedLight, light_at;
 	const uint32_t light = lxr_brightness();
 	app_input_only();
-	if(lights != shown || light != shownLight)
+	if(light != changedLight)
 	{
-		if(light != shownLight)
-			light_at = now;
-		shown = lights;
-		shownLight = light;
-		show_lights(lights, light >> 8);
+		light_at = now;
+		changedLight = light;
 	}
+	update_lights();
 	/* saving interrupts the sound for a moment: not while the sequencer runs */
 	if(light != savedLight && now - light_at > 2000u && !(lights >> FM1_PLAY & 1u))
 	{

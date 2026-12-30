@@ -70,6 +70,8 @@ table { border-collapse: collapse; } td { padding: 2px 16px 2px 0; vertical-alig
 #midi fieldset { border: 0; margin: 0; padding: 0; } #midi fieldset:disabled { opacity: .5; }
 .lamp { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #c9c5bd; margin-right: 6px; } .lamp.on { background: #2fbf4f; }
 #midinote { flex-basis: 100%; font-size: 13px; color: #555; }
+#install { border: 1px solid #c9c5bd; border-radius: 10px; background: #fff; padding: 10px 16px; margin: 0 0 14px; } #install h2 { font-size: 17px; margin: 0; }
+#install iframe { display: block; width: 100%; height: 600px; border: 0; } #install p { margin: 6px 0; } #install code { background: #f4f2ee; padding: 1px 5px; border-radius: 4px; }
 .links button { font: inherit; padding: 4px 12px; margin: 0 8px 8px 0; cursor: pointer; }
 </style>
 </head>
@@ -97,6 +99,7 @@ table { border-collapse: collapse; } td { padding: 2px 16px 2px 0; vertical-alig
   <button id="erase">Start over with an empty card</button>
   <input id="folder" type="file" webkitdirectory multiple hidden>
 </div>
+<!-- INSTALLER -->
 <details open><summary>Mouse and keyboard</summary>
 <table>
 <tr><td>Knobs, faders</td><td>mouse wheel, or drag up and down</td></tr>

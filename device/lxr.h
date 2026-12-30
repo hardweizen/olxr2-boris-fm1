@@ -51,4 +51,10 @@ void app_midiOut(uint32_t status, uint32_t data1, uint32_t data2);
 const int32_t *app_usbIn(void);
 int app_usbIsRecording(void);
 void app_usbSend(const int32_t *frames, uint32_t n);
+/* the files as a drive of the computer. MIDI and audio over USB are off meanwhile; poll it all the time.
+ * buffer: of 512 bytes, aligned to 4, 0 ends it */
+enum { APP_DISK_WAITING, APP_DISK_CONNECTED, APP_DISK_EJECTED };
+void app_disk(uint8_t *buffer);
+int app_diskPoll(void);
+int app_diskIsBusy(void);
 #endif
