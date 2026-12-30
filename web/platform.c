@@ -371,6 +371,10 @@ EXPORT("boot") int web_boot(uint32_t seed)
 	for(int i=0;i<6;i++)
 		adc_faderValues[i] = 1.f;
 
+	//The LXR measures a part when the voice is first heard, but loads the file before that: a part of 0 frames, and a division
+	//by it. Its processor makes that 0, WebAssembly stops
+	sampleStream.part = SAMPLE_WHOLE;
+
 	menu_init();
 	MX_FATFS_Init();
 	int isNew = 0;

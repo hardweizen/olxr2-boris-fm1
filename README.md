@@ -1,7 +1,7 @@
 # OLXR2+boris for the FM-1
 
 The drum machine firmware [OLXR2+boris](https://github.com/hardweizen/OLXR2-boris) for the Erica Synths LXR-02, on the M-VAVE FM-1: same
-sound, same sequencer, same menus, and as close to the original layout as the FM-1's panel allows. Version **0.22b**.
+sound, same sequencer, same menus, and as close to the original layout as the FM-1's panel allows. Version **0.22.1b**.
 
 ![The FM-1 on the web page](docs/panel.png)
 
@@ -14,7 +14,7 @@ Not official Erica Synths or M-VAVE firmware, and not affiliated with or approve
 
 ## Try it without an FM-1
 
-Download `olxr2-boris-fm1-0.22b.html` and open it with a double click. It is one file and needs no web server and no internet. You can play it with
+Download `olxr2-boris-fm1-0.22.1b.html` and open it with a double click. It is one file and needs no web server and no internet. You can play it with
 mouse, computer keyboard or MIDI, on the panel of the FM-1 or of the original LXR-02.
 
 ## Install it on an FM-1
@@ -23,7 +23,7 @@ mouse, computer keyboard or MIDI, on the panel of the FM-1 or of the original LX
 2. Press **Install** at the bottom of the page and don't unplug the cable while it writes.
 
 What M-VAVE's firmware has saved on the FM-1 may be lost. **Back to the stock firmware** on the same page puts M-VAVE's own firmware back.
-If the FM-1 no longer starts, `olxr2-boris-fm1-0.22b-rescue.py` can bring it back from a Linux computer: the page says how.
+If the FM-1 no longer starts, `olxr2-boris-fm1-0.22.1b-rescue.py` can bring it back from a Linux computer: the page says how.
 
 ## What it does
 

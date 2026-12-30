@@ -12,8 +12,8 @@ const SELECT = 0, ALGORITHM = 1, PRESETS = 2, KNOB1 = 3;
 
 const waves = fs.readdirSync(at('waves')).filter((f) => f.endsWith('.WAV')).sort().map((f) => [f, new Uint8Array(fs.readFileSync(at('waves/' + f)))]);
 
-function machine(sectors) {
-  const m = new Machine(wasm);
+const machine = (sectors) => setUp(new Machine(wasm), sectors);
+function setUp(m, sectors) {
   assert.equal(m.boot(sectors, 1, waves), 0, 'boot');
   const l = new Float32Array(441), r = new Float32Array(441);
   m.run = (seconds) => {
@@ -153,6 +153,39 @@ const tests = {
       if (!['stream', 'midi'].includes(name)) assert(peak > 0.01, name + ' is silent');
     }
     assert.equal(names.size, 13);
+  },
+  'the engine stream plays WAV files of a card, whatever is turned on it'() {
+    const wav = (frames, channels) => {
+      const b = Buffer.alloc(44 + frames * channels * 2);
+      b.write('RIFF', 0); b.writeUInt32LE(b.length - 8, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20);
+      b.writeUInt16LE(channels, 22); b.writeUInt32LE(44100, 24); b.writeUInt32LE(88200 * channels, 28); b.writeUInt16LE(2 * channels, 32);
+      b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(b.length - 44, 40);
+      for (let i = 0; i < frames * channels; i++) b.writeInt16LE(Math.round(12000 * Math.sin(i / channels / 12)), 44 + i * 2);
+      return new Uint8Array(b);
+    };
+    const files = [[['01-LONG.WAV', wav(88200, 1)], ['02-SHORT.WAV', wav(700, 2)], ['03-TINY.WAV', wav(5, 1)]], [['01-TINY.WAV', wav(1, 1)]]];
+    for (const [n, list] of files.entries()) {
+      const m = new Machine(wasm);
+      m.format(); m.mkdir('/streams');
+      for (const [name, data] of list) assert.equal(m.addFile('/streams/' + name, data), 0);
+      setUp(m, null);
+      m.with(B.SHIFT, step(8));
+      for (let i = 0; i < 15; i++) m.turn(SELECT, -1);
+      for (let i = 0; i < 13 && !m.bottom().includes('[stream]'); i++) m.turn(SELECT, 1);
+      m.tap(B.PUSH);
+      m.run(0.3);
+      for (const s of [1, 5, 9, 13]) m.tap(step(s));
+      m.tap(B.PLAY);
+      if (n === 0) assert(m.run(1) > 0.05, 'stream is silent');
+      m.tap(B.OSC);
+      let r = 7;
+      const random = (k) => (r = (r * 48271) % 2147483647) % k;
+      for (let i = 0; i < 250; i++) {
+        m.turn(KNOB1 + random(4), random(41) - 20);
+        if (random(12) === 0) m.tap([B.OSC, B.PLAY, voice(1)][random(3)]);
+        m.run(0.05);
+      }
+    }
   },
   'a held step gets its own value, also with an LFO on the same setting'() {
     // VA comes with an LFO on its filter

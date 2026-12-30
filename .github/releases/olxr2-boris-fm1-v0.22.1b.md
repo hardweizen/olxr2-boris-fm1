@@ -17,7 +17,7 @@ All of it is described in the [README](https://github.com/hardweizen/olxr2-boris
 
 ## Try it, install it
 
-1. Download `olxr2-boris-fm1-0.22b.html` below and open it in Chrome, Edge or Brave. That is the web version already.
+1. Download `olxr2-boris-fm1-0.22.1b.html` below and open it in Chrome, Edge or Brave. That is the web version already.
 2. For a real FM-1, connect it by USB and press **Install** at the bottom of the page. What M-VAVE's firmware has saved on it may be lost.
 
-`olxr2-boris-fm1-0.22b-rescue.py` is only needed if the FM-1 no longer starts. The page says how to use it, on Linux.
+`olxr2-boris-fm1-0.22.1b-rescue.py` is only needed if the FM-1 no longer starts. The page says how to use it, on Linux.
