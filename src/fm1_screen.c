@@ -8,9 +8,9 @@
 #include "font.h"
 #include <string.h>
 
-#define RED		0xF943		//#ff2a1c
-#define RED_GAP	0x70A1		//between the dots of large characters
-#define RED_TOP	0xB123		//#b3261d
+//The dots of the LXR's display, but bright: the backlight is always full, and a pure red lets through only a fifth of it
+#define RED		0xFB2A		//#ff6552
+#define RED_GAP	0xC9C5		//#cb3829, between the dots of large characters
 #define LINE_TOP	35
 #define LINE_HEIGHT	53
 #define MAX_SCALE	5
@@ -129,7 +129,7 @@ static void screen_edit(const char* name, const char* value)
 	screen_line(&value[from], len - from, 2, 1, -1);
 }
 
-static struct ScreenText { char lcd[2][16], header[21]; uint8_t cursor, layout; } shown;
+static struct ScreenText { char lcd[2][16], header[21], load[FM1_LOAD_ROWS][20]; uint8_t cursor, layout; } shown;
 
 uint8_t fm1_screenTake(void)
 {
@@ -141,6 +141,12 @@ uint8_t fm1_screenTake(void)
 	fm1_menuHeader(now.header);
 	now.cursor = fm1_lcdCursor;
 	now.layout = layout;
+	if(layout == FM1_LAYOUT_LOAD)
+	{
+		memcpy(now.load, fm1_loadText, sizeof(now.load));
+		memset(now.lcd, 0, sizeof(now.lcd));
+		now.cursor = 0;
+	}
 	if(memcmp(&now, &shown, sizeof(now)) == 0)
 		return 0;
 	shown = now;
@@ -150,7 +156,7 @@ uint8_t fm1_screenTake(void)
 void fm1_screenDraw(void)
 {
 	fm1_fill(0, 0, FM1_SCREEN, FM1_SCREEN, 0);
-	screen_text(shown.header, 20, 1, 5, 2, RED_TOP);
+	screen_text(shown.header, 20, 1, 5, 2, RED);
 	if(shown.layout == FM1_LAYOUT_COLUMNS)
 	{
 		for(int i=0;i<4;i++)
@@ -166,6 +172,11 @@ void fm1_screenDraw(void)
 			}
 			screen_line(value, len, i, 1, -1);
 		}
+	}
+	else if(shown.layout == FM1_LAYOUT_LOAD)
+	{
+		for(int i=0;i<FM1_LOAD_ROWS;i++)
+			screen_text(shown.load[i], 19, 1, 30 + i * 19, 2, RED);
 	}
 	else if(shown.layout == FM1_LAYOUT_EDIT)
 		screen_edit(shown.lcd[0], shown.lcd[1]);

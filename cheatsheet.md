@@ -1,4 +1,4 @@
-# Cheat sheet: OLXR2+boris for the FM-1 0.16
+# Cheat sheet: OLXR2+boris for the FM-1 0.17
 
 Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsheet.md). Here is where it is on the FM-1.
 
@@ -23,7 +23,7 @@ Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsh
 
 | FM-1 | Does |
 |---|---|
-| SELECT | the LXR's encoder. Other than there, the settings go round: after the last one of the last screen comes the first again, also backwards. On the OSC page CLICK is part of it |
+| SELECT | the LXR's encoder. After the last setting of the last screen comes the first again, also backwards, if `wrp` in CONFIG is on. On the OSC page CLICK is part of it |
 | KNOB 1-4 | rows 1-4 of the display |
 | PRESETS | opens the kit list (LOAD + KIT) and chooses |
 | ALGORITHM | voice 1-7. Does nothing on PERF, where the voice buttons mute |
@@ -33,14 +33,19 @@ Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsh
 
 - The four columns of the LXR are four rows. The selected setting is in capitals.
 - Line on top: voice, engine, page, screen, tempo (`EXT` / `MID`: external clock).
-- On the device, the processor load is there instead of the tempo: the highest of the last second. SHIFT + PROJECT opens the LXR's CPU pages,
-  SHIFT + MORPH there resets the peaks.
+- On the device, the processor load is there instead of the tempo: the highest of the last second. 100 % is all the time there is.
 - PUSH shows a setting with its full name, value and unit in four rows.
 
-## On the device (first test version)
+## On the device (test version)
 
-- Nothing is saved: after switching off, kits, patterns and settings are back at the start. LOAD and SAVE find no card.
-- 32 patterns. The engines `stream` and `wavetable` have no files and are silent.
+- **SHIFT + PROJECT**: what costs how much, on three pages; the fourth press leaves them. 1: both processor cores, each voice, the effects together
+  (the highest of the last second), and how many blocks came too late since switching on. 2: the most that each engine has cost for one voice.
+  3: the same for compressor, EQ, reverb, DJ filter and the effects. `-`: not played yet. SHIFT + MORPH starts pages 2 and 3 again.
+- **CONFIG, last screen**: `dis` brightness of the display, 1 to 16. `led` brightness of the buttons: 16 full, the unlit ones glow; 15 (as delivered)
+  about an eighth of it; 14 to 1 darker still. Both are kept, saved two seconds after the last change as soon as the sequencer stands still.
+- Nothing else is saved: after switching off, kits, patterns and settings are back at the start. LOAD and SAVE find no card.
+- 32 patterns. The engine `stream` needs a card and is silent. `wavetable` has the five wavetables that come with it.
+- No questions about the card (`Load waves?`, `SD card to USB?`) in CONFIG.
 - MIDI over USB in both directions.
 - The sound pauses in small pieces when the load goes beyond 92 %, so that buttons and display keep working.
 - Two crashes in a row while starting: SAFE MODE, from which a firmware can be installed. PLAY tries again.

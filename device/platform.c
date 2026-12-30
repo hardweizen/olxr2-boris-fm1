@@ -42,7 +42,6 @@ FLASH_TypeDef fm1_flash;
 FPU_Type fm1_fpu;
 TIM_TypeDef fm1_tim2;
 USART_TypeDef fm1_usart3;
-const uint32_t fm1_waveFlash[64] = { 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu };
 uint32_t SystemCoreClock = 216000000;
 volatile uint32_t systick_ticks;
 volatile int error;
@@ -172,10 +171,26 @@ uint64_t lxr_lights(void)	{ return (uint64_t)lights[1] << 32 | lights[0]; }
 static volatile uint8_t screen_isNew;
 int lxr_screenIsNew(void)	{ return screen_isNew; }
 void lxr_screenDone(void)	{ screen_isNew = 0; }
+uint32_t fm1_loadGaps, voices_waitTicks;
+void lxr_addLoad(uint32_t ticks)
+{
+	//without the time it waited for the second core (four blocks at once: APP_BLOCK)
+	fm1_loadAdd(FM1_LOAD_CORE_1, ticks - voices_waitTicks / 4);
+	voices_waitTicks = 0;
+}
 void lxr_setLoad(uint32_t percent, uint32_t numUnderruns)
 {
 	fm1_shownLoad = (uint8_t)(percent < 1 ? 1 : percent > 255 ? 255 : percent);
 	error = (int)numUnderruns;
+	fm1_loadGaps = numUnderruns;
+	fm1_loadShow(fm1_menuLoadPage());
+}
+
+uint32_t lxr_brightness(void)	{ return activeParameters[PAR_FM1_DISPLAY] | (uint32_t)activeParameters[PAR_FM1_BUTTONS] << 8; }
+void lxr_setBrightness(uint8_t display, uint8_t buttons)
+{
+	activeParameters[PAR_FM1_DISPLAY] = display;
+	activeParameters[PAR_FM1_BUTTONS] = buttons;
 }
 
 //----------------------------------------------------------------------- main loop
@@ -194,10 +209,6 @@ void lxr_init(uint32_t seed)
 
 	menu_init();
 	MX_FATFS_Init();
-	//parameters without a place in memory: the LXR reads and writes address 0 for them, which does nothing there
-	static float nothing;
-	for(int i=0;i<END_OF_SOUND_PARAMETERS;i++)
-		parameterArray[i].ptr = &nothing;
 	soundengine_init();
 	preset_createProject(0);
 	preset_loadDefaultGlobals();
@@ -210,6 +221,7 @@ void lxr_init(uint32_t seed)
 #if CPU_METER
 	cpuMeter_resetPeaks();
 #endif
+	lxr_setBrightness(16, 15);
 	lcd_process_display_interrupt = 1;
 	menu_repaintAll();
 }

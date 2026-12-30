@@ -35,10 +35,21 @@ uint8_t fm1_menuSelectedKnob(void)
 	return fm1_pageLayout() == FM1_LAYOUT_COLUMNS || buttonHandler_shownPerfEffect() ? menuIndex & 3 : FM1_NO_KNOB;
 }
 
+uint8_t fm1_menuLoadPage(void)
+{
+#if CPU_METER
+	return menu_cpuMeterPage();
+#else
+	return 0;
+#endif
+}
+
 uint8_t fm1_menuLayout(void)
 {
 	if(display_needs_clear_all || display_needs_refresh || display_refresh_state != 0)
 		return FM1_LAYOUT_WAIT;
+	if(fm1_menuLoadPage())
+		return FM1_LAYOUT_LOAD;
 	//something wrote past the menu ("Loading Project")
 	if(!lcd_process_display_interrupt || memcmp(fm1_lcd[0], editDisplayBuffer[0], 16) || memcmp(fm1_lcd[1], editDisplayBuffer[1], 16))
 		return FM1_LAYOUT_TEXT;
@@ -72,35 +83,6 @@ uint8_t fm1_menuOscButton(void)
 	return BUT_SELECT1;
 }
 
-//the sub pages the encoder goes round in, in their order; returns how many
-static uint8_t fm1_round(uint8_t* subs)
-{
-	const uint8_t sub = fm1_subPage();
-	uint8_t num = 0;
-	if(fm1_isVoicePage() && (sub == OSC_SUB_PAGE || sub == CLICK_SUB_PAGE))
-	{
-		subs[num++] = OSC_SUB_PAGE;
-		subs[num++] = CLICK_SUB_PAGE;
-	}
-	else if(fm1_isVoicePage() && (sub == MIX_SUB_PAGE || sub == MIX_SUB_PAGE_2))
-	{
-		subs[num++] = MIX_SUB_PAGE;
-		subs[num++] = MIX_SUB_PAGE_2;
-	}
-	else if(menu_activePage == FX_MODE_PAGE)
-	{
-		subs[num++] = fxBus.fxType;
-		for(uint8_t i=FX_REVERB_SUB_PAGE;i<=FX_EQ_SUB_PAGE;i++)
-			subs[num++] = i;
-	}
-	else if(menu_hasScreenRow())
-		for(uint8_t i=0;menu_isScreen(i);i++)
-			subs[num++] = i;
-	else
-		subs[num++] = sub;
-	return num;
-}
-
 //the next setting behind (inc 1) or before (inc -1) this place; 8: none
 static uint8_t fm1_nextSetting(const uint8_t sub, int8_t parameter, const int8_t inc)
 {
@@ -120,28 +102,25 @@ void fm1_menuEncoder(int8_t steps, const uint8_t isPushed)
 		return;
 	}
 	const int8_t inc = steps > 0 ? 1 : -1;
-	const uint8_t before = menuIndex;
-	menu_parseEncoder(inc, isPushed);
-	if(menuIndex != before)
-		return;
-
-	//the LXR stops here
-	uint8_t subs[NUM_SUB_PAGES], place = 0;
-	const uint8_t num = fm1_round(subs);
-	while(place < num - 1 && subs[place] != fm1_subPage())
-		place++;
-	uint8_t parameter = fm1_nextSetting(subs[place], menuIndex & MASK_PARAMETER, inc);
-	for(uint8_t i=0;i<num && parameter == 8;i++)
+	const uint8_t sub = fm1_subPage();
+	//CLICK is a part of OSC here, the LXR goes round in each of them
+	if(fm1_isVoicePage() && !isQuestion && (sub == OSC_SUB_PAGE || sub == CLICK_SUB_PAGE)
+			&& fm1_nextSetting(sub, menuIndex & MASK_PARAMETER, inc) == 8 && menu_isScreen(CLICK_SUB_PAGE))
 	{
-		place = (uint8_t)((place + num + inc) % num);
-		parameter = fm1_nextSetting(subs[place], inc > 0 ? -1 : 8, inc);
+		const uint8_t other = sub == OSC_SUB_PAGE ? CLICK_SUB_PAGE : OSC_SUB_PAGE;
+		const uint8_t goesRound = inc > 0 ? sub == CLICK_SUB_PAGE : sub == OSC_SUB_PAGE;
+		const uint8_t parameter = fm1_nextSetting(other, inc > 0 ? -1 : 8, inc);
+		if(goesRound && !activeParameters[PAR_MENU_WRAP])
+			return;
+		if(parameter != 8)
+		{
+			menuIndex = (uint8_t)(other << PAGE_SHIFT | parameter);
+			led_setActiveSelectButton(menu_getSubPage());
+			menu_repaintAll();
+			return;
+		}
 	}
-	if(parameter == 8)
-		return;
-	menuIndex = (uint8_t)(subs[place] << PAGE_SHIFT | parameter);
-	if(fm1_isVoicePage())
-		led_setActiveSelectButton(menu_getSubPage());
-	menu_repaintAll();
+	menu_parseEncoder(inc, isPushed);
 }
 
 static uint8_t fm1_screensOf(const uint8_t sub)
@@ -193,6 +172,7 @@ void fm1_menuHeader(char* line)
 	const uint8_t voice = menu_getActiveVoice();
 	const uint8_t slot = voice < NUM_VOICE_SLOTS ? voice : NUM_VOICE_SLOTS - 1;
 	const char* const engine = kitEngines_info[kitEngines[slot]].name;
+	const uint8_t loadPage = fm1_menuLoadPage();
 	const uint8_t isMenu = fm1_menuLayout() == FM1_LAYOUT_TEXT;
 	char text[40], screens[8] = "";
 
@@ -202,7 +182,9 @@ void fm1_menuHeader(char* line)
 	if(all > 1)
 		snprintf(screens, sizeof(screens), " %u/%u", shown % 10, all % 10);
 
-	if(isMenu)
+	if(loadPage)
+		snprintf(text, sizeof(text), "%s %u/3", loadPage == 1 ? "LOAD" : loadPage == 2 ? "ENGINES" : "EFFECTS", loadPage);
+	else if(isMenu)
 		snprintf(text, sizeof(text), "%u %s", voice + 1, engine);
 	else if(fm1_isVoicePage())
 	{

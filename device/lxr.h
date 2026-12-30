@@ -23,8 +23,17 @@ int lxr_screenIsNew(void);
 void lxr_screenDone(void);
 /* the processor load, and how often the sound was late since the start (the "u" of the CPU meter) */
 void lxr_setLoad(uint32_t percent, uint32_t numUnderruns);
+/* config menu: display, buttons << 8, both 1..16. Set it before the audio starts */
+uint32_t lxr_brightness(void);
+void lxr_setBrightness(uint8_t display, uint8_t buttons);
+/* how long a block of 64 took, all of it, in ticks of 24 MHz */
+void lxr_addLoad(uint32_t ticks);
 
 /* given by app.c */
 uint32_t app_ticks24(void);			/* 24 MHz */
+uint32_t app_core(void);			/* 0 or 1: the core that runs the caller */
+/* the second core: hands it job(arg), 0: it takes none. Then waits for it, 0: it has not done it */
+int app_core2Run(void (*job)(uint32_t), uint32_t arg);
+int app_core2Wait(void);
 void app_midiOut(uint32_t status, uint32_t data1, uint32_t data2);
 #endif

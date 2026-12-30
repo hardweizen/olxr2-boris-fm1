@@ -6,6 +6,9 @@
 #include <stddef.h>
 void* memcpy(void* to, const void* from, size_t num);
 void* memset(void* to, int c, size_t num);
+/* small ones without a call, although fm1-base compiles with -fno-builtin */
+#define memcpy(to, from, num)	__builtin_memcpy(to, from, num)
+#define memset(to, c, num)	__builtin_memset(to, c, num)
 int memcmp(const void* a, const void* b, size_t num);
 #define memmove	fm1_memmove
 #define memchr	fm1_memchr

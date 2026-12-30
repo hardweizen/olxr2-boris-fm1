@@ -13,9 +13,11 @@
 #define APP_BLOCK 256u					/* four blocks of the LXR */
 #define APP_CANVAS_PX (240u * 48u)		/* the display is drawn in five strips */
 
-/* nothing of the LXR is saved yet: only the platform's calibration of the panel */
-enum { OBJ_PANEL, OBJ_NOBJ };
-#define APP_STORE_MAP {0xDC000u}
+#define APP_DIM_LEVELS
+
+/* nothing of the LXR is saved yet: only the platform's calibration of the panel and the brightness */
+enum { OBJ_PANEL, OBJ_LIGHT, OBJ_NOBJ };
+#define APP_STORE_MAP {0xDC000u, 0xDA000u}
 
 void app_init(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);

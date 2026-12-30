@@ -48,13 +48,20 @@ DWT_Type* fm1_dwt(void);
 #undef DWT
 #define DWT fm1_dwt()
 
-/* (uint32_t)x as the STM32 does it: a negative number is 0 */
+/* platform.c: 0 on the first core, 1 on the second */
+uint32_t app_core(void);
+uint32_t app_ticks24(void);
+/* time what costs time, see src/fm1_load.c */
+#include "../src/fm1.h"
+#define FM1_TIMED(what, call) do { const uint32_t timed = app_ticks24(); call; fm1_loadAdd(what, app_ticks24() - timed); } while(0)
+
+/* (uint32_t)x as the STM32 does it: a negative number is 0, a too large one the largest */
 static inline uint32_t fm1_toUnsigned(float x)
 {
-	return x > 0.f ? (uint32_t)x : 0;
+	return x >= 4294967040.f ? 0xFFFFFFFFu : x > 0.f ? (uint32_t)x : 0;
 }
 
-/* no wavetables yet: an empty flash. The LXR takes it as "nothing loaded" */
+/* the five wavetables, as if the LXR had loaded them into its flash (prepare.py) */
 #include "Soundengine/SampleMemory.h"
 extern const uint32_t fm1_waveFlash[];
 #undef SAMPLE_MEMORY_BASE

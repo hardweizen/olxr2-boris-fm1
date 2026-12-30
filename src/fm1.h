@@ -49,7 +49,7 @@ extern char fm1_lcd[2][16];
 extern uint8_t fm1_lcdCursor;
 
 /* fm1_menu.c: what the panel and the display need to know about the LXR's menu */
-enum Fm1Layout { FM1_LAYOUT_WAIT, FM1_LAYOUT_COLUMNS, FM1_LAYOUT_EDIT, FM1_LAYOUT_TEXT };
+enum Fm1Layout { FM1_LAYOUT_WAIT, FM1_LAYOUT_COLUMNS, FM1_LAYOUT_EDIT, FM1_LAYOUT_TEXT, FM1_LAYOUT_LOAD };
 /** how the current text of the display is laid out. WAIT: it is just being changed */
 uint8_t fm1_menuLayout(void);
 /** the thin line on top, 20 characters */
@@ -64,6 +64,27 @@ uint8_t fm1_menuIsKitList(void);
 uint8_t fm1_menuSelectedKnob(void);
 /** the LXR's encoder, but from the last setting of the last screen on to the first one and back */
 void fm1_menuEncoder(int8_t steps, uint8_t isPushed);
+/** the page of SHIFT + PROJECT: 0 none, 1 cores and voices, 2 engines, 3 effects (only with CPU_METER) */
+uint8_t fm1_menuLoadPage(void);
 /** 1 if a voice button now selects a voice (and doesn't mute or copy) */
 uint8_t fm1_menuVoicesSelect(void);
+
+/* fm1_load.c: how long what takes, in ticks of 24 MHz per block of 64 frames */
+#define FM1_BLOCK_TICKS 34830u
+enum Fm1Load
+{
+	FM1_LOAD_VOICE_1,			//to voice 6
+	FM1_LOAD_CORE_1 = 6, FM1_LOAD_CORE_2, FM1_LOAD_EFFECTS,
+	FM1_LOAD_COMP, FM1_LOAD_EQ, FM1_LOAD_REVERB, FM1_LOAD_DJ,
+	FM1_LOAD_FX_1,				//by fxBus.fxType, from FX_DISTORTION on
+	FM1_LOAD_NUM = FM1_LOAD_FX_1 + 5
+};
+#define FM1_LOAD_ROWS 11
+void fm1_loadAdd(uint8_t what, uint32_t ticks);
+void fm1_loadReset(void);
+/** once a second: writes the page's rows, of 19 characters */
+void fm1_loadShow(uint8_t page);
+extern char fm1_loadText[FM1_LOAD_ROWS][20];
+/** given by the platform: how many blocks were late since the start */
+extern uint32_t fm1_loadGaps;
 #endif

@@ -26,20 +26,26 @@ static inline int32_t fm1_sat(int64_t v, int bits)
 	const int64_t max = ((int64_t)1 << (bits - 1)) - 1, min = -((int64_t)1 << (bits - 1));
 	return (int32_t)(v > max ? max : (v < min ? min : v));
 }
+//up to 31 bits, without 64 bit numbers: the FM-1 is slow with them
+static inline int32_t fm1_sat32(int32_t v, int bits)
+{
+	const int32_t max = (int32_t)((1u << (bits - 1)) - 1), min = -max - 1;
+	return v > max ? max : (v < min ? min : v);
+}
 static inline uint32_t fm1_usat(int64_t v, int bits)
 {
 	const int64_t max = ((int64_t)1 << bits) - 1;
 	return (uint32_t)(v > max ? max : (v < 0 ? 0 : v));
 }
-#define __SSAT(v, bits) fm1_sat((int32_t)(v), (bits))
+#define __SSAT(v, bits) fm1_sat32((int32_t)(v), (bits))
 #define __USAT(v, bits) fm1_usat((int32_t)(v), (bits))
 static inline uint32_t __QADD16(uint32_t a, uint32_t b)
 {
-	return (uint16_t)fm1_sat((int16_t)a + (int16_t)b, 16) | ((uint32_t)(uint16_t)fm1_sat((int16_t)(a >> 16) + (int16_t)(b >> 16), 16) << 16);
+	return (uint16_t)fm1_sat32((int16_t)a + (int16_t)b, 16) | ((uint32_t)(uint16_t)fm1_sat32((int16_t)(a >> 16) + (int16_t)(b >> 16), 16) << 16);
 }
 static inline uint32_t __QSUB16(uint32_t a, uint32_t b)
 {
-	return (uint16_t)fm1_sat((int16_t)a - (int16_t)b, 16) | ((uint32_t)(uint16_t)fm1_sat((int16_t)(a >> 16) - (int16_t)(b >> 16), 16) << 16);
+	return (uint16_t)fm1_sat32((int16_t)a - (int16_t)b, 16) | ((uint32_t)(uint16_t)fm1_sat32((int16_t)(a >> 16) - (int16_t)(b >> 16), 16) << 16);
 }
 static inline int32_t __QADD(int32_t a, int32_t b) { return fm1_sat((int64_t)a + b, 32); }
 static inline int32_t __QSUB(int32_t a, int32_t b) { return fm1_sat((int64_t)a - b, 32); }

@@ -19,10 +19,15 @@ author = "OLXR2+boris contributors"
 # The audio interrupt runs the whole LXR on a stack of 7.9 KB. Measured with fm1-base's stack_check (needs an ir_pass that copies
 # its input): 3.9 KB at most, thanks to the static buffers of prepare.py
 ram_layout = "packed"          # the LXR needs its RAM in one piece
+ir_pass = "ram_code.py"         # the inner loops run from the RAM
+backlight = true               # config menu: dis
+cpu2 = true                    # the second core calculates voices (voices.h) ...
+cpu2_fallback = true           # ... if it fails, the first one goes on alone
+cpu2_stack = 6144
 app_end = 0xCE000              # and more than the usual 581 KB of flash
 gen = ["prepare.py"]           # the LXR's sources, adapted: build/port
 o2 = ["libc.c", "platform.c", "build/port/src/*.c", "build/port/lxr/Core/Src/*.c", "build/port/lxr/Core/Src/*/*.c", "build/port/lxr/Core/Src/*/*/*.c", "build/port/lxr/Core/Src/*/*/*/*.c", "build/port/lxr/Core/Src/*/*/*/*/*.c", "build/port/lxr/Middlewares/Third_Party/FatFs/src/*.c", "build/port/lxr/FATFS/App/*.c"]
 # off the audio path: small instead of fast
 os = ["build/port/src/*.c", "build/port/lxr/Core/Src/menu/*.c", "build/port/lxr/Core/Src/Preset/*.c", "build/port/lxr/Core/Src/*.c", "build/port/lxr/Core/Src/IO/*.c", "build/port/lxr/Middlewares/Third_Party/FatFs/src/*.c", "build/port/lxr/FATFS/App/*.c"]
 o2_include = ["shim.h"]
-o2_cflags = ["-std=gnu11", "-Xclang", "-cl-single-precision-constant", "-w", "-fno-strict-aliasing", "-fno-common", "-DSTM32F765xx", "-DUSE_HAL_DRIVER", "-DCPU_METER=1", "-Idevice", "-Idevice/libc", "-Idevice/build/port/src", "-Idevice/build/port/lxr/Core/Inc", "-Ilxr/Drivers/CMSIS/Include", "-Ilxr/Drivers/CMSIS/Device/ST/STM32F7xx/Include", "-Ilxr/Drivers/STM32F7xx_HAL_Driver/Inc", "-Ilxr/Middlewares/JS/STM32_USB_Device_Library/Core/Inc", "-Ilxr/Middlewares/JS/STM32_USB_Device_Library/Class/CDC/Inc", "-Ilxr/USB_DEVICE_MIDI/Target", "-Ilxr/USB_DEVICE_MIDI/App", "-Idevice/build/port/lxr/FATFS/App", "-Idevice/build/port/lxr/FATFS/Target", "-Idevice/build/port/lxr/Middlewares/Third_Party/FatFs/src"]
+o2_cflags = ["-std=gnu11", "-Xclang", "-cl-single-precision-constant", "-ffast-math", "-w", "-fno-strict-aliasing", "-fno-common", "-DSTM32F765xx", "-DUSE_HAL_DRIVER", "-DCPU_METER=1", "-Idevice", "-Idevice/libc", "-Idevice/build/port/src", "-Idevice/build/port/lxr/Core/Inc", "-Ilxr/Drivers/CMSIS/Include", "-Ilxr/Drivers/CMSIS/Device/ST/STM32F7xx/Include", "-Ilxr/Drivers/STM32F7xx_HAL_Driver/Inc", "-Ilxr/Middlewares/JS/STM32_USB_Device_Library/Core/Inc", "-Ilxr/Middlewares/JS/STM32_USB_Device_Library/Class/CDC/Inc", "-Ilxr/USB_DEVICE_MIDI/Target", "-Ilxr/USB_DEVICE_MIDI/App", "-Idevice/build/port/lxr/FATFS/App", "-Idevice/build/port/lxr/FATFS/Target", "-Idevice/build/port/lxr/Middlewares/Third_Party/FatFs/src"]

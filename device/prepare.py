@@ -4,7 +4,9 @@
 change must hit exactly as often as it says: an LXR that has moved on stops the build instead of building something else."""
 import re
 import shutil
+import struct
 import sys
+import wave
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,21 +22,52 @@ CHANGES = {
     # JieLi's compiler has no functions of type __fp16. The value is stored as __fp16 right away
     "Core/Src/Soundengine/DSPAudio/FX/Delay.c": [(r"static inline __fp16 Delay_feedback", "static inline float Delay_feedback", 1),
                                                  (r"return \(__fp16\)val;", "return val;", 1)],
-    "Core/Inc/Parameters.h": [(r"#define NUM_KIT_SLOTS 64", "#define NUM_KIT_SLOTS 32", 1)],
+    # and two settings in the config menu, 1 to 16: brightness of display and buttons
+    "Core/Inc/Parameters.h": [(r"#define NUM_KIT_SLOTS 64", "#define NUM_KIT_SLOTS 32", 1),
+                              (r"(?m)^(\tPAR_MENU_WRAP,.*)$", r"\1\n\tPAR_FM1_DISPLAY,\n\tPAR_FM1_BUTTONS,", 1)],
+    "Core/Inc/menu/menu.h": [(r"(?m)^(\t(TEXT|SHORT|LONG)_MENU_WRAP,.*)$", r"\1\n\t\2_FM1_DISPLAY,\n\t\2_FM1_BUTTONS,", 3)],
+    "Core/Inc/menu/MenuText.h": [(r'(?m)^(\t\{"wrp"\},.*)$', r'\1\n\t{"dis"},\n\t{"led"},', 1),
+                                 (r'(?m)^(\t\{"Menu wrap"\},.*)$', r'\1\n\t{"Display"},\n\t{"Buttons"},', 1)],
     # the whole LXR runs in the audio interrupt, whose stack is small: its big buffers go to the RAM. Nothing here runs twice at once
-    "Core/Src/Soundengine/DSPAudio/mixer.c": [(r"(?m)^(\t+)(int(?:16|32)_t \w+\[OUTPUT_DMA_SIZE(?:\*2)?\];)", r"\1static \2", 6)],
-    "Core/Src/Soundengine/FxBus.c": [(r"(?m)^(\t+)(int32_t \w+\[OUTPUT_DMA_SIZE\*2\];)", r"\1static \2", 2)],
+    "Core/Src/Soundengine/DSPAudio/mixer.c": [
+        (r"(?m)^(\t+)(int(?:16|32)_t \w+\[OUTPUT_DMA_SIZE(?:\*2)?\];)", r"\1static \2", 6),
+        # the voices on both cores, and what the effects cost: voices.h
+        (r"(?m)^(IN_ITCM_RAM void mixer_calcNextSampleBlock\()", '#include "voices.h"\n' + r"\1", 1),
+        (r"(?m)^(\t//calc the voices, decimate them and add them)", r"\tconst uint32_t ready = voices_calc();\n\1", 1),
+        (r"\t\t\t\tmixer_calcVoiceSyncBlock\(&voiceSlots\[v\], sampleData\);\r?\n\t\t\tperfFx_shorten",
+         "\t\t\t\tmemcpy(sampleData, voices_data[v], sizeof(sampleData));\n\t\t\tif(!(ready >> v & 1)) perfFx_shorten", 1),
+        (r"(\t\t)(mixer_decimateBlock\(v,sampleData\);)", r"\1if(!(ready >> v & 1)) \2", 1),
+        (r"(?m)^(\t)if\(usbOut\) usbAudio_endSend\(OUTPUT_DMA_SIZE\);", r"\1const uint32_t effectsStart = app_ticks24();", 1),
+        (r"(?m)^(\t//bring the sums back into the 16-bit range)", r"\tfm1_loadAdd(FM1_LOAD_EFFECTS, app_ticks24() - effectsStart);\n\1", 1)],
+    "Core/Src/Soundengine/FxBus.c": [(r"(?m)^(\t+)(int32_t \w+\[OUTPUT_DMA_SIZE\*2\];)", r"\1static \2", 2),
+        (r"(?m)^(\tif\(!dub \|\| kitFades\)\r?\n\tswitch\(fxBus\.fxType\))", r"\tconst uint32_t effectStart = app_ticks24();\n\1", 1),
+        (r"(?m)^(\tif\(kitFades\)\r?\n\t\tFxBus_addFaded)", r"\tif(fxBus.fxType) fm1_loadAdd(FM1_LOAD_FX_1 - 1 + fxBus.fxType, app_ticks24() - effectStart);\n\1", 1),
+        (r"(tailReverb_process\(fxOut, reverbSends, dest, channels\));", r"FM1_TIMED(FM1_LOAD_REVERB, \1);", 1)],
     "Core/Src/Soundengine/DSPAudio/FX/TailReverb.c": [
         (r"(?m)^(\t+)(int32_t in\[OUTPUT_DMA_SIZE\*2\];)", r"\1static \2", 1),
         (r"(?m)^(\t+)(float inL\[RVB_FRAMES\], inR\[RVB_FRAMES\];)", r"\1static \2", 1),
         (r"(?m)^(\t+)(float d\[NUM_LINES\]\[RVB_FRAMES\];)", r"\1static \2", 1)],
-    "Core/Src/Soundengine/DSPAudio/ShardVoice.c": [(r"(?m)^(\t+)((?:float|int16_t) \w+\[SHARD_BLOCK_SIZE\];)", r"\1static \2", 3)],
+    "Core/Src/Soundengine/DSPAudio/ShardVoice.c": [
+        (r"(?m)^(\t+)(float|int16_t) (\w+)\[SHARD_BLOCK_SIZE\];",
+         r"\1static \2 \3Of[2][SHARD_BLOCK_SIZE]; \2* const \3 = \3Of[app_core()];", 3)],
+    # no card: its two questions in the config menu
+    "Core/Inc/menu/menuPages.h": [(r"\bTEXT_(?:LOAD_WAVES|CARD),", "TEXT_EMPTY,", 2),
+                                  (r"\bTEXT_MENU_WRAP,TEXT_EMPTY,TEXT_EMPTY,", "TEXT_MENU_WRAP,TEXT_FM1_DISPLAY,TEXT_FM1_BUTTONS,", 1),
+                                  (r"\bPAR_MENU_WRAP,PAR_NONE,PAR_NONE,", "PAR_MENU_WRAP,PAR_FM1_DISPLAY,PAR_FM1_BUTTONS,", 1)],
+    # SHIFT + PROJECT: the three pages of src/fm1_load.c
+    "Core/Src/menu/menu.c": [(r"\(menu_cpuMeterShown \+ 1\) % 6", "(menu_cpuMeterShown + 1) % 4", 1),
+                             (r"(?m)^(\t\t\{SHORT_MENU_WRAP, CAT_GLOBAL, LONG_MENU_WRAP\},.*)$",
+                              r"\1\n\t\t{SHORT_FM1_DISPLAY, CAT_GLOBAL, LONG_FM1_DISPLAY},\n\t\t{SHORT_FM1_BUTTONS, CAT_GLOBAL, LONG_FM1_BUTTONS},", 1),
+                             (r"(?m)^(\t\t/\*PAR_MENU_WRAP\*/\tDTYPE_ON_OFF,.*)$", r"\1\n\t\tDTYPE_1B16,\n\t\tDTYPE_1B16,", 1)],
+    "Core/Src/buttonHandler.c": [(r"if\(menu_cpuMeterPage\(\) == 1\)\r?\n.*stressFm.*\r?\n\s*cpuMeter_resetPeaks\(\);", "fm1_loadReset();", 1)],
     # a negative number becomes 0 on the STM32, that isn't certain on the FM-1
     "Core/Src/Soundengine/DSPAudio/Oscillator.c": [
         (r"\(uint32_t\)\((modBuffer\[i\]|modOsc->output)\*osc->fmMod\)", r"fm1_toUnsigned(\1*osc->fmMod)", 8),
         (r"return \(\(\(TABLESIZE\*f\)/REAL_FS\)\)\*1048576 ;", "return fm1_toUnsigned(((TABLESIZE*f)/REAL_FS)*1048576);", 1)],
     # controller 0 (bank select) would write behind the array
     "Core/Src/Soundengine/MIDI/MidiParser.c": [(r"midiParser_originalCcValues\[paramNr\+1\] = value\.itg;", "midiParser_originalCcValues[msg.data1] = value.itg;", 1)],
+    # parameters without a place in memory: reading address 0 is harmless only on the STM32
+    "Core/Src/Soundengine/DSPAudio/modulationNode.c": [(r"if\(vm->destination == idx\) \{", "if(vm->destination == idx && parameterArray[idx].ptr) {", 1)],
     # the STM32's fast memories
     "Core/Inc/Soundengine/config.h": [(*SECTIONS[0], 3)],
     "Core/Inc/main.h": [(*SECTIONS[0], 2)],
@@ -76,10 +109,33 @@ MENU = "lxr/Core/Src/menu/menu.c"                 # a unit like the others for t
 files[MENU] = "#ifdef FM1_INCLUDES_MENU\n" + files[MENU] + "\n#endif\n"
 for f in sorted((ROOT / "src").glob("*.[ch]")):
     files["src/" + f.name] = f.read_text()
+
+def waves():
+    """waves/*.WAV as the LXR's loader (SampleMemory.c) would write them into its flash"""
+    names = sorted((ROOT / "waves").glob("*.WAV"))
+    entries, data = b"", b""
+    for f in names:
+        with wave.open(str(f)) as w:
+            if (w.getnchannels(), w.getsampwidth()) != (1, 2) or w.getnframes() % 2048:
+                sys.exit(f"prepare: {f.name}: not a wavetable of 16 bit, mono, 2048 samples a cycle")
+            x = struct.unpack(f"<{w.getnframes()}h", w.readframes(w.getnframes()))
+        small = [int(sum(x[i:i + 4]) / 4) for i in range(0, len(x), 4)]          # 512 a cycle, rounded like in C
+        entries += f.stem[:8].encode().ljust(8, b"\0") + struct.pack("<4I", len(data) // 2, len(small), 512, 0)
+        data += struct.pack(f"<{len(small)}h", *small)
+    image = struct.pack("<5I", 0x33425457, len(names), len(names), len(data) // 2, 0) + entries.ljust(5 * 24, b"\xff") + data
+    words = struct.unpack(f"<{len(image) // 4}I", image)
+    lines = [", ".join(f"0x{w:08x}u" for w in words[i:i + 12]) for i in range(0, len(words), 12)]
+    return "#include <stdint.h>\nconst uint32_t fm1_waveFlash[] = {\n" + ",\n".join(lines) + "\n};\n"
+
+
+files["src/fm1_waves.c"] = waves()
+if '"WTB3"' not in files["lxr/Core/Src/Soundengine/SampleMemory.c"]:
+    sys.exit("prepare: SampleMemory.c has another format, see waves()")
 for name, text in files.items():
     put(OUT / name, text)
 for f in OUT.rglob("*.[ch]"):
     if str(f.relative_to(OUT)) not in files:
         f.unlink()
+
 units = [n for n in files if n.endswith(".c")]
 print(f"prepare: {len(units)} units in {OUT.relative_to(ROOT)}")
