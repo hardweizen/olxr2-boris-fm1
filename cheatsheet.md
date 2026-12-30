@@ -89,6 +89,7 @@ On the device, always on, 44.1 kHz, 16 bit. The FM-1 appears as an audio device 
 | | |
 |---|---|
 | Turn on FM-1 / Turn on LXR-02 | which panel to show; reload the page to choose again. Card and keys are the same |
+| Projects | box below the MIDI box. **Open a project folder** (`proj05` of an LXR-02's SD card) or **ZIP**: choose its place, it opens. **Save a project as ZIP**: unpacked, it belongs on the SD card. Both take what was saved with SAVE + PROJECT. **The whole SD card** replaces all projects of the page |
 | LXR-02: faders | volume of the voices 1-5, of both hihats (6 and 7) and of everything. Mouse wheel, drag or click |
 | LXR-02: DATA | the encoder: mouse wheel, or drag up and down. A click pushes it |
 | LXR-02: CLICK | has its own button: Shift + C |
