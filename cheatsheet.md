@@ -1,4 +1,4 @@
-# Cheat sheet: OLXR2+boris for the FM-1 0.18
+# Cheat sheet: OLXR2+boris for the FM-1 0.19
 
 Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsheet.md). Here is where it is on the FM-1.
 
@@ -52,9 +52,30 @@ Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsh
 - Saving a project takes some seconds while the sequencer runs. The sound goes on, a short gap is possible. `dis` and `led` don't belong to a project.
 - 32 patterns. The engine `stream` needs a card and is silent. `wavetable` has the five wavetables that come with it.
 - No questions about the card (`Load waves?`, `SD card to USB?`) in CONFIG.
-- MIDI over USB in both directions.
+- MIDI and audio over USB in both directions, see [USB audio](#usb-audio).
 - The sound pauses in small pieces when the load goes beyond 92 %, so that buttons and display keep working.
 - Two crashes in a row while starting: SAFE MODE, from which a firmware can be installed. PLAY tries again.
+
+## USB audio
+
+On the device, always on, 44.1 kHz, 16 bit. The FM-1 appears as an audio device with 8 inputs and 2 outputs. No driver is needed.
+
+| FM-1 to computer | |
+|---|---|
+| 1 to 5 | voices 1 to 5, mono: after volume, drive and sample rate, before pan, ducking and effects, whatever their `out` is |
+| 6 | voices 6 and 7 (both hihats) |
+| 7+8 | the stereo output with effects, compressor, EQ, DJ filter and limiter. MASTER doesn't change it |
+
+| Computer to FM-1 | |
+|---|---|
+| 1+2 | into a track with the engine `midi` and `inp` on `usb`, otherwise straight to the output (`u12`), and into the reverb |
+
+- `u12` (CONFIG, 4th screen): `St1` and `St2` play the computer on the FM-1's output, `off` doesn't. If a track takes it in, that one is shown, e.g. `Tr3`.
+- `usb` on the reverb screen (SHIFT + FX, press again): how much of the computer's audio goes into the reverb, also with `u12` on `off`.
+- What the computer plays straight to the output is not in 7+8, so a DAW can't feed back. Through a `midi` track or the reverb it is: switch off the
+  monitoring of the recorded track in the DAW then. The channel of a `midi` track is silent.
+- Voice 1 ducks the computer's audio if the compressor is on.
+- The LXR's settings `usb` and `u34` don't exist here.
 
 ## Browser version
 

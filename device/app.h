@@ -11,10 +11,12 @@
 #define APP_NAME "OLXR2+BORIS"
 #define APP_SPLASH_RGB RGB(255, 42, 28)
 #define APP_BLOCK 256u					/* four blocks of the LXR */
-#define APP_CANVAS_PX (240u * 48u)		/* the display is drawn in five strips */
+#define APP_CANVAS_PX (240u * 24u)		/* the display is drawn in ten strips */
 
 #define APP_DIM_LEVELS
 #define APP_SPLASH
+#define APP_USB_CAPTURE					/* 8 channels to the computer: app_usb_capture() */
+#define APP_USB_ROUTE					/* what the computer plays goes through the LXR's mixer */
 
 /* the platform's calibration of the panel, and the brightness, which is not a part of the projects. The LXR's files are in
  * flashdisk.c, from FLASHDISK_START on, below both */
@@ -24,6 +26,7 @@ enum { OBJ_PANEL, OBJ_LIGHT, OBJ_NOBJ };
 
 void app_init(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);
+const int32_t *app_usb_capture(const int32_t *lr, uint32_t n);
 void app_panic(void);
 void app_ui_init(void);
 void app_frame(void);

@@ -28,6 +28,7 @@
 #include "Soundengine/MIDI/Uart.h"
 #include "Soundengine/USB/usb_audio.h"
 #include "Soundengine/USB/usb_card.h"
+#include "tusb_config.h"
 #include "Soundengine/CpuMeter.h"
 #include "IO/adcPots.h"
 #include "fm1.h"
@@ -304,7 +305,7 @@ HAL_StatusTypeDef HAL_SD_ReadBlocks_DMA(SD_HandleTypeDef* h, uint8_t* data, uint
 	return HAL_ERROR;
 }
 
-//----------------------------------------------------------------------- USB: MIDI only
+//----------------------------------------------------------------------- USB: MIDI and audio
 void usb_process(void)	{}
 void usb_sendMidi(MidiMsg msg)
 {
@@ -322,9 +323,30 @@ void usbAudio_setCard(uint8_t on)	{ (void)on; }
 uint8_t usbAudio_isCardConnected(void)	{ return 0; }
 void usbAudio_task(void)	{}
 void usbAudio_poll(void)	{}
-const int16_t* usbAudio_receive(uint32_t frames)	{ (void)frames; return NULL; }
-int16_t* usbAudio_beginSend(uint32_t frames)	{ (void)frames; return NULL; }
-void usbAudio_endSend(uint32_t frames)	{ (void)frames; }
+static uint32_t render_frame;		//the frame of app_render()'s block that is calculated now
+//what the computer plays: the LXR's channels 1+2, and the same on 3+4, which only the reverb gets
+const int16_t* usbAudio_receive(uint32_t frames)
+{
+	static int16_t data[OUTPUT_DMA_SIZE * USB_AUDIO_FROM_HOST];
+	const int32_t* in = app_usbIn();
+	if(!in)
+		return NULL;
+	in += 2 * render_frame;
+	for(uint32_t i=0;i<frames;i++)
+	{
+		data[4*i] = data[4*i+2] = (int16_t)(in[2*i] >> 8);
+		data[4*i+1] = data[4*i+3] = (int16_t)(in[2*i+1] >> 8);
+	}
+	return data;
+}
+//8 channels for the computer: the mixer fills all of them
+_Static_assert(sizeof(sampleStream_ring) >= OUTPUT_DMA_SIZE * 8 * sizeof(int32_t), "a block for the computer");
+int32_t* usbAudio_beginSend(uint32_t frames)
+{
+	(void)frames;
+	return app_usbIsRecording() ? (int32_t*)sampleStream_ring : NULL;
+}
+void usbAudio_endSend(uint32_t frames)	{ app_usbSend((int32_t*)sampleStream_ring, frames); }
 void usbCard_start(uint8_t* buffer, uint32_t size)	{ (void)buffer; (void)size; }
 uint8_t usbCard_isEjected(void)	{ return 1; }
 uint8_t usbCard_wasRemoved(void)	{ return 0; }
@@ -527,7 +549,10 @@ void lxr_render(int32_t* lr, uint32_t n, uint32_t gain_q12)
 {
 	isRendering = 1;
 	for(uint32_t i=0;i<n;i+=OUTPUT_DMA_SIZE)
+	{
+		render_frame = i;
 		renderBlock(&lr[2*i], gain_q12);
+	}
 
 	uint32_t now[2] = { 0, 0 };
 	for(uint8_t i=0;i<FM1_NUM_BUTTONS;i++)

@@ -27,10 +27,21 @@ CHANGES = {
                               (r"(?m)^(\tPAR_MENU_WRAP,.*)$", r"\1\n\tPAR_FM1_DISPLAY,\n\tPAR_FM1_BUTTONS,", 1)],
     "Core/Inc/menu/menu.h": [(r"(?m)^(\t(TEXT|SHORT|LONG)_MENU_WRAP,.*)$", r"\1\n\t\2_FM1_DISPLAY,\n\t\2_FM1_BUTTONS,", 3)],
     "Core/Inc/menu/MenuText.h": [(r'(?m)^(\t\{"wrp"\},.*)$', r'\1\n\t{"dis"},\n\t{"led"},', 1),
-                                 (r'(?m)^(\t\{"Menu wrap"\},.*)$', r'\1\n\t{"Display"},\n\t{"Buttons"},', 1)],
+                                 (r'(?m)^(\t\{"Menu wrap"\},.*)$', r'\1\n\t{"Display"},\n\t{"Buttons"},', 1),
+                                 (r'"USB3\+4 to Reverb"', '"USB to Reverb"', 1)],
     # the whole LXR runs in the audio interrupt, whose stack is small: its big buffers go to the RAM. Nothing here runs twice at once
     "Core/Src/Soundengine/DSPAudio/mixer.c": [
         (r"(?m)^(\t+)(int(?:16|32)_t \w+\[OUTPUT_DMA_SIZE(?:\*2)?\];)", r"\1static \2", 6),
+        # to the computer: the voices on 1 to 6, the main output on 7 and 8, as the platform wants them (24 bits). From it: one
+        # pair of channels, for u12 and the reverb
+        (r"(mixer_sendVoice\()int16_t(\* usbOut,)", r"\1int32_t\2", 1),
+        (r"usbOut\[USB_AUDIO_TO_HOST\*i \+ v\] = (isMidi [^;]*);", r"usbOut[8*i + v] = (\1) * 256;", 1),
+        (r"mixer_sendMain\(const", "mixer_sendMain(int32_t* const usbOut, const", 1),
+        (r"\tint16_t\* const usbOut = usbAudio_beginSend\(OUTPUT_DMA_SIZE\);\r?\n\tif\(!usbOut\) return;", "", 1),
+        (r"usbOut\[2\*i\]   = ([^;]*);", r"usbOut[8*i+6] = \1 * 256;", 1),
+        (r"usbOut\[2\*i\+1\] = ([^;]*);", r"usbOut[8*i+7] = \1 * 256;", 1),
+        (r"int16_t\* const usbOut = usbStereo \? NULL : ", "int32_t* const usbOut = ", 1),
+        (r"if\(usbStereo\) mixer_sendMain\(", "if(usbOut) mixer_sendMain(usbOut, ", 1),
         # the voices on both cores, and what the effects cost: voices.h
         (r"(?m)^(IN_ITCM_RAM void mixer_calcNextSampleBlock\()", '#include "voices.h"\n' + r"\1", 1),
         (r"(?m)^(\t//calc the voices, decimate them and add them)", r"\tconst uint32_t ready = voices_calc();\n\1", 1),
@@ -51,12 +62,17 @@ CHANGES = {
         (r"(?m)^(\t+)(float|int16_t) (\w+)\[SHARD_BLOCK_SIZE\];",
          r"\1static \2 \3Of[2][SHARD_BLOCK_SIZE]; \2* const \3 = \3Of[app_core()];", 3)],
     # no card: its two questions in the config menu
-    "Core/Inc/menu/menuPages.h": [(r"\bTEXT_(?:LOAD_WAVES|CARD),", "TEXT_EMPTY,", 2),
+    # USB audio: usb is always on (it costs nothing until a computer listens or plays), and there is no second pair of channels
+    "Core/Inc/menu/menuPages.h": [
+        (r"\bTEXT_USB_AUDIO,\s*TEXT_USB_12,\s*TEXT_USB_34,", "TEXT_USB_12, TEXT_EMPTY, TEXT_EMPTY,", 1),
+        (r"\bPAR_USB_AUDIO,\s*PAR_USB_12,\s*PAR_USB_34\b", "PAR_USB_12, PAR_NONE, PAR_NONE", 1),
+                                  (r"\bTEXT_(?:LOAD_WAVES|CARD),", "TEXT_EMPTY,", 2),
                                   (r"\bTEXT_MENU_WRAP,TEXT_EMPTY,TEXT_EMPTY,", "TEXT_MENU_WRAP,TEXT_FM1_DISPLAY,TEXT_FM1_BUTTONS,", 1),
                                   (r"\bPAR_MENU_WRAP,PAR_NONE,PAR_NONE,", "PAR_MENU_WRAP,PAR_FM1_DISPLAY,PAR_FM1_BUTTONS,", 1)],
     # SHIFT + PROJECT: the three pages of src/fm1_load.c
     "Core/Src/menu/menu.c": [(r'"SD Card error:"', '"Memory error:"', 3),
                              (r'lcd_string\("Disk error!"\);', '{ extern uint32_t flashdisk_used(void); lcd_string(flashdisk_used() >= 98 ? "Memory is full!" : "Write error!"); }', 1),
+                             (r"mixer_usbInput\[1\] = value;", "mixer_usbInput[1] = MIXER_USB_INPUT_OFF;", 1),
                              (r"\(menu_cpuMeterShown \+ 1\) % 6", "(menu_cpuMeterShown + 1) % 4", 1),
                              (r"(?m)^(\t\t\{SHORT_MENU_WRAP, CAT_GLOBAL, LONG_MENU_WRAP\},.*)$",
                               r"\1\n\t\t{SHORT_FM1_DISPLAY, CAT_GLOBAL, LONG_FM1_DISPLAY},\n\t\t{SHORT_FM1_BUTTONS, CAT_GLOBAL, LONG_FM1_BUTTONS},", 1),
@@ -75,6 +91,10 @@ CHANGES = {
          r"\tdata[PAR_FM1_BUTTONS - PAR_BEGINNING_OF_GLOBALS] = activeParameters[PAR_FM1_BUTTONS];\n\1", 1)],
     # controller 0 (bank select) would write behind the array
     "Core/Src/Soundengine/MIDI/MidiParser.c": [(r"midiParser_originalCcValues\[paramNr\+1\] = value\.itg;", "midiParser_originalCcValues[msg.data1] = value.itg;", 1)],
+    # USB: 8 channels to the computer in 24 bits, and no return of the computer's effects
+    "Core/Inc/Soundengine/USB/usb_audio.h": [(r"int16_t\* usbAudio_beginSend", "int32_t* usbAudio_beginSend", 1)],
+    # no streaming from a card: its buffer only holds a block for the computer (platform.c)
+    "Core/Inc/Soundengine/SampleStream.h": [(r"#define SAMPLE_RING_SECTORS\t\t16", "#define SAMPLE_RING_SECTORS\t\t4", 1)],
     # parameters without a place in memory: reading address 0 is harmless only on the STM32
     "Core/Src/Soundengine/DSPAudio/modulationNode.c": [(r"if\(vm->destination == idx\) \{", "if(vm->destination == idx && parameterArray[idx].ptr) {", 1)],
     # the STM32's fast memories

@@ -10,7 +10,7 @@
 #include "flashdisk.h"
 #include "build/port/src/fm1_version.h"
 
-#define STRIP 48			/* rows drawn at once, APP_CANVAS_PX */
+#define STRIP 24			/* rows drawn at once, APP_CANVAS_PX */
 #define BLOCK_US (APP_BLOCK * 10000u / 441u)
 /* the share of the time that the sound may take in the long run. Beyond it a block stays silent, so that the panel and
  * the display keep working and the FM-1 can still be updated */
@@ -31,6 +31,7 @@ static void midi_in(void)
 		lxr_midiIn((pkt >> 8) & 0xFFu, (pkt >> 16) & 0x7Fu, (pkt >> 24) & 0x7Fu);
 }
 
+static uint32_t usb_sent;			/* frames of this block that went to the computer */
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
 	static uint32_t owed;
@@ -49,6 +50,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 		load_gaps += !isPanic;
 		return;
 	}
+	usb_sent = 0;
 	midi_in();
 	/* MASTER in small steps */
 	gain = (gain * 3u + master_q12 + (master_q12 > gain ? 3u : 0u)) / 4u;
@@ -59,6 +61,44 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 	owed += us;
 	owed = owed > MOST_US ? owed - MOST_US : 0;
 }
+
+/* USB audio. The platform wants the 8 channels of the whole block at its end: 8 KB, and with much to calculate too late for its
+ * buffer. So the LXR's blocks go there one by one, as soon as they are ready, and app_usb_capture() has nothing left to give */
+#ifdef PLAT_HOST
+static int32_t usb_block[8 * APP_BLOCK];
+const int32_t *app_usbIn(void)	{ return plat_usb_audio_in(); }
+void app_usbSend(const int32_t *frames, uint32_t n)
+{
+	if(usb_sent + n <= APP_BLOCK)
+		memcpy(&usb_block[8 * usb_sent], frames, 8 * n * sizeof(*frames));
+	usb_sent += n;
+}
+const int32_t *app_usb_capture(const int32_t *lr, uint32_t n)
+{
+	(void)lr;
+	if(usb_sent < n)
+		memset(&usb_block[8 * usb_sent], 0, 8 * (n - usb_sent) * sizeof(*usb_block));
+	usb_sent = 0;
+	return usb_block;
+}
+#else
+const int32_t *app_usbIn(void)	{ return uo.go ? plat_usb_audio_in() : 0; }
+void app_usbSend(const int32_t *frames, uint32_t n)
+{
+	uac_tap(frames, n);
+	usb_sent += n;
+}
+const int32_t *app_usb_capture(const int32_t *lr, uint32_t n)
+{
+	(void)lr;
+	if(usb_sent < n)
+		uac_tap(0, n - usb_sent);
+	usb_sent = 0;
+	uac.feed = 0;		/* the platform's own uac_tap() after this does nothing (uac_render_start() sets it for each block) */
+	return 0;
+}
+#endif
+int app_usbIsRecording(void)	{ return plat_usb_audio_rec(); }
 
 uint32_t app_ticks24(void)	{ return plat_ticks24(); }
 uint32_t app_core(void)		{ return plat_core(); }
@@ -120,6 +160,7 @@ void app_init(void)
 			lxr_setBrightness(light[0], light[1]);
 		savedLight = lxr_brightness();
 	}
+	plat_usb_audio_route(1);
 	/* it calculates voices. Without it the first core does everything */
 	plat_cpu2_set(1);
 }

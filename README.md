@@ -3,8 +3,8 @@
 The drum machine firmware [OLXR2+boris](https://github.com/hardweizen/OLXR2-boris) for the Erica Synths LXR-02, on the M-VAVE FM-1. Same
 sound, same sequencer, same menus and as close to the original layout as the FM-1's panel allows.
 
-**State: version 0.18.** The browser version is complete. For the FM-1 itself there is a test version: sound, display, buttons, USB MIDI and,
-new in 0.18, saving kits, patterns and projects.
+**State: version 0.19.** The browser version is complete. For the FM-1 itself there is a test version: sound, display, buttons, saving,
+USB MIDI and, new in 0.19, USB audio.
 
 > Not official Erica Synths or M-VAVE firmware, and not affiliated with or approved by either.
 
@@ -71,7 +71,9 @@ shows in the browser.
 - 64 patterns in the browser, 32 on the device (memory).
 - One stereo output: everything plays there, whatever `out` says (`off` stays off).
 - No faders: all voices at full level, `vol` on the MIX page sets them.
-- No screensaver, no USB audio.
+- No screensaver.
+- USB audio is always on, with one layout: 8 channels to the computer, the voices on 1 to 6 and the stereo output on 7 and 8, and one stereo pair
+  from it, see the [cheat sheet](cheatsheet.md#usb-audio). There is no second pair for the return of effects. The browser version has none.
 - The device calculates the voices on both of its processor cores (`device/voices.h`), and the inner loops run from the RAM (`device/ram_code.py`).
 - White text instead of red. Its display and button lights have a brightness of their own (CONFIG), and SHIFT + PROJECT shows what each engine and effect costs.
 

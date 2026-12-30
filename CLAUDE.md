@@ -10,5 +10,7 @@
 - The device's audio interrupt runs the whole LXR on 7.9 KB of stack: no big local buffers.
 - The device: buttons and files run in the main loop with the audio interrupt locked out, card access lets it in (`wait_begin` in `device/platform.c`).
   Nothing in the interrupt may touch the card.
+- USB audio: `usbAudio_*` in `device/platform.c`, `app_usb*` in `device/app.c`. The LXR's blocks go to the computer one by one, 64 frames; the
+  display is drawn in strips of 24 rows to have the RAM for it.
 - `device/flashdisk.c` has its own test on the PC: `device/test/flashdisk_test.c`.
 - Before a commit: `web/build.sh && node test/run.js`, and for the device the simulator with `device/test/first.txt` and `device/test/fuzz.py`.

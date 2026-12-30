@@ -46,4 +46,9 @@ uint32_t app_core(void);			/* 0 or 1: the core that runs the caller */
 int app_core2Run(void (*job)(uint32_t), uint32_t arg);
 int app_core2Wait(void);
 void app_midiOut(uint32_t status, uint32_t data1, uint32_t data2);
+/* USB audio, during lxr_render(): what the computer plays for this block (L R, 24 bits) or 0, whether it records, and n frames of
+ * 8 channels for it */
+const int32_t *app_usbIn(void);
+int app_usbIsRecording(void);
+void app_usbSend(const int32_t *frames, uint32_t n);
 #endif
