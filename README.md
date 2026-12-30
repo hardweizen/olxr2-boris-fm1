@@ -16,12 +16,11 @@ Not official Erica Synths or M-VAVE firmware, and not affiliated with or approve
 
 ## Try it without an FM-1
 
-[Open it in your browser](https://hardweizen.github.io/olxr2-boris-fm1/synth/). Or have it offline:
-
 Download `olxr2-boris-fm1-0.22b.html` and open it with a double click. It is one file and needs no web server and no internet. You can play it with
 mouse, computer keyboard or MIDI, on the panel of the FM-1 or of the original LXR-02.
 
-Website and downloaded file keep their projects apart: a ZIP takes them across.
+Or skip the download and [play it on the website](https://hardweizen.github.io/olxr2-boris-fm1/synth/). Website and downloaded file keep their projects
+apart: a ZIP takes them across.
 
 ## Install it on an FM-1
 
