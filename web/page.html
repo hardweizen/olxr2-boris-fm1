@@ -1,0 +1,856 @@
+<!doctype html>
+<!-- OLXR2+boris for the FM-1, browser version. Copyright (C) 2026 OLXR2+boris contributors, SPDX-License-Identifier: GPL-3.0-only.
+Based on the LXR firmware, Copyright (C) 2012-2026 Erica Synths, modified. Display font from luma.core, MIT licence,
+Copyright (c) 2017-2026 Richard Hull and contributors. See NOTICE.md in the repository. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OLXR2+boris</title>
+<style>
+/*FONTS*/
+* { box-sizing: border-box; }
+body { margin: 0; background: #f4f2ee; color: #222; font: 15px/1.5 "Segoe UI", "Helvetica Neue", "DejaVu Sans", sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 20px; margin: 0; }
+header { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; margin-bottom: 12px; }
+#fit { position: relative; width: 100%; aspect-ratio: 1200 / 705; }
+#panel { position: absolute; left: 0; top: 0; width: 1200px; height: 705px; transform-origin: 0 0; border-radius: 24px; background: #3a3a3d;
+  user-select: none; -webkit-user-select: none; touch-action: none; color: #eee; }
+#panel > * { position: absolute; } #panel.off { background: #3a3a3d; }
+button.k { border: 0; padding: 0; border-radius: 8px; color: #eee; background: var(--c); font-family: inherit; font-size: 14px; line-height: 1.35; font-weight: bold;
+  cursor: pointer; touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: visible; }
+button.k small { font-size: 10.5px; font-weight: normal; }
+button.k.lit { background: var(--l); color: #fff; box-shadow: 0 0 0 2px #fff6, 0 0 18px var(--l); }
+button.k.down { transform: translateY(2px); filter: brightness(1.15); }
+button.k.held { outline: 3px dashed #ffcf66; outline-offset: 3px; }
+button.k:focus-visible, .knob:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.knob { width: 100px; text-align: center; font-size: 10.5px; cursor: ns-resize; }
+.knob i { display: block; width: 58px; height: 58px; margin: 4px auto; border-radius: 50%; background: #222; border: 2px solid #777; position: relative; }
+.knob i::after { content: ""; position: absolute; left: 25.5px; top: 3px; width: 3px; height: 14px; background: #ddd; }
+.knob b { font-weight: normal; font-size: 13px; color: #ffcf66; }
+#start { inset: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 28px; } #start p { flex-basis: 100%; margin: 0; text-align: center; font-size: 22px; }
+#start button { width: 420px; height: 220px; border: 2px solid #777; border-radius: 18px; background: #000; color: #ff2a1c; font-family: inherit; font-size: 34px; line-height: 1.5; font-weight: bold; cursor: pointer; }
+#start button:hover, #start button:focus-visible { border-color: #ff2a1c; } #start small { display: block; font-size: 16px; font-weight: normal; color: #ddd; }
+#start button:disabled { opacity: .4; }
+/* the FM-1, after a photo */
+.fm1 #panel { border-radius: 58px; background: linear-gradient(170deg, #f3ead6, #e9dec6); color: #4c473d;
+  box-shadow: inset 0 0 0 1.5px #d6cab0, inset 0 3px 3px #fffaf0, inset 0 -5px 6px #cfc2a6; }
+.plate { border-radius: 20px; background: #1f2023; box-shadow: inset 0 2px 4px #000c, 0 1px 0 #fffaf0; } .plate.keys { border-radius: 38px; }
+.plate:nth-of-type(2) { border-radius: 34px; background: #121214; }
+.hole { border-radius: 50%; background: #050506; }
+.glow { background: radial-gradient(closest-side, #ff6a5a8c, #ff6a5a00); pointer-events: none; }
+#screen { left: 343px; top: 68px; width: 240px; height: 240px; background: #000; border-radius: 3px; }
+.tape { filter: drop-shadow(0 1px 1.5px #6b5f4680); pointer-events: none; } .tape div { position: absolute; inset: 0; background: linear-gradient(#fbf7ec, #f5efe0); }
+.tape span { position: absolute; top: 50%; transform: translate(-50%, -48%); font: 23px/1 Tape, sans-serif; color: #17171a; white-space: nowrap; }
+.tape.small span { font-size: 17px; } .tape.small div::after { content: ""; position: absolute; top: 8.5px; border: 5px solid transparent; }
+.tape.left div::after { left: 1px; border-right: 8px solid #17171a; } .tape.right div::after { right: 1px; border-left: 8px solid #17171a; }
+button.k.f { --l: #5fc3ff; border-radius: 9px; background: linear-gradient(#2d2e32, #26272a); box-shadow: 0 3px 4px #000b, inset 0 1px 0 #44464c; color: #7c8290;
+  font: 11.5px/1.25 Print, sans-serif; padding-top: 14px; }
+button.k.f.play { --l: #3fe08a; color: #4f8a6a; font-size: 11px; } button.k.f.rec { --l: #ff5a4a; color: #95524c; }
+.f hr { width: 40px; margin: 1px 0; border: 0; border-top: 1.5px solid; } button.k.f.low { padding: 0 20px 0 0; }
+button.k.f.lit { color: var(--l); background: linear-gradient(#2d2e32, #26272a); text-shadow: 0 0 9px var(--l); box-shadow: 0 3px 4px #000b, inset 0 1px 0 #44464c, 0 0 10px #5fc3ff40; }
+button.k.f.key { border-radius: 30px; justify-content: flex-start; padding-top: 14px; }
+.key i { width: 9px; height: 70px; border-radius: 5px; background: #3b3e46; flex: none; } .black i { height: 38px; margin-bottom: 7px; }
+.key.lit i { background: linear-gradient(#4db4ff, #c4ecff 50%, #4db4ff); box-shadow: 0 0 14px #3fa8ff; }
+.fm1 .knob { font: 13.5px/15px ui-monospace, "Cascadia Mono", Menlo, "DejaVu Sans Mono", monospace; } .fm1 .knob b { display: none; }
+.fm1 .knob i { width: 56px; height: 56px; margin: 7px auto; border: 0; background: repeating-conic-gradient(#0b0b0c 0 8deg, #3a3a3d 8deg 15deg);
+  filter: drop-shadow(2px 6px 4px #5d50389c); }
+.fm1 .knob i::after { left: 5px; top: 5px; width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle, #2f2f32 60%, #242427); }
+.fm1 .knob.master i { background: #1a1a1c; } .fm1 .knob.master i::after { background: linear-gradient(#f4f2ee, #f4f2ee) 50% 0 / 5px 15px no-repeat, radial-gradient(circle, #2f2f32 60%, #242427); }
+.fm1 .cap { font-family: "Segoe UI", "Helvetica Neue", "DejaVu Sans", sans-serif; right: 50%; top: 5px; transform: translateX(50%); background: #d9d2c21f; color: #d9d2c2; } .fm1 .low .cap { right: 6px; top: 14px; transform: none; }
+.fm1 .key .cap { top: auto; bottom: 9px; } .fm1 .hint { color: #4c473d; } .fm1 .hint .cap { transform: none; background: #4c473d; color: #f3ead6; }
+/* the LXR-02, its picture simplified: black, light round buttons, the names below them */
+.lxr #fit { aspect-ratio: 1200 / 620; } .lxr #panel { height: 620px; border-radius: 10px; background: linear-gradient(#26262a, #141416 6%); }
+#lcdframe { left: 56px; top: 74px; width: 440px; height: 116px; border-radius: 6px; background: #000; border: 1px solid #55555c; }
+#lcd { left: 65px; top: 82px; width: 422px; height: 97px; }
+#tape { left: 86px; top: 14px; width: 380px; transform: rotate(-1.4deg); filter: drop-shadow(0 2px 3px #000c); }
+.corner { left: 26px; top: 580px; font-size: 18px; font-weight: bold; letter-spacing: 3px; }
+button.r { border-radius: 50%; color: #fff; background: radial-gradient(circle at 50% 35%, #77777b, #55555a 70%); font-size: 14px; }
+button.k.r.lit { background: radial-gradient(circle at 50% 40%, #ff6f86, #f5304f 70%); box-shadow: 0 0 14px #ff3a58; }
+.name { width: 72px; text-align: center; font-size: 11px; font-weight: bold; line-height: 15px; white-space: nowrap; }
+.name span { padding: 0 3px; } .name .w { background: #eee; color: #17171a; border-radius: 2px; }
+.group { border: 1.5px solid #77777f; border-radius: 6px; } .pad { border: 1.5px solid #77777f; border-radius: 6px; } .pad.w { background: #eee; border-color: #eee; }
+.r .cap { position: static; background: none; color: inherit; font-size: inherit; padding: 0; min-width: 0; } #panel .k.r { padding: 0; }
+.fader { width: 60px; height: 196px; cursor: ns-resize; } .fader i { position: absolute; left: 9px; top: 0; width: 42px; height: 196px; border-radius: 3px; background: linear-gradient(90deg, #0000 17px, #000 17px 24px, #0000 24px), #202024; border: 1px solid #4a4a50; }
+.fader b { position: absolute; left: 11px; width: 38px; height: 26px; border-radius: 3px; background: linear-gradient(#3c3c42 18px, #fff 18px 23px, #3c3c42 23px); }
+.lxr .knob b { color: #eee; font-size: 11px; font-weight: bold; }
+.lxr .knob i { background: #9a9a9d; border: 9px solid #2b2b2f; width: 68px; height: 68px; } .lxr .knob i::after { left: 23.5px; top: 1px; background: #333; }
+.lxr .push i { background: #0c0c0e; border: 2px solid #aaa; width: 96px; height: 96px; } .lxr .push i::after { left: 44.5px; top: 5px; height: 20px; background: #ddd; }
+.lxr .push > .cap { left: 50%; top: 64px; right: auto; transform: translateX(-50%); }
+#message { min-height: 1.5em; margin: 8px 0; font-weight: bold; }
+details { margin: 8px 0; }
+summary { cursor: pointer; font-weight: bold; }
+table { border-collapse: collapse; } td { padding: 2px 16px 2px 0; vertical-align: top; }
+.cap { position: absolute; right: 3px; top: 3px; padding: 0 4px; min-width: 15px; border-radius: 4px; background: #f4f2eed9; color: #222; font-size: 10.5px;
+  line-height: 14px; font-weight: bold; text-align: center; white-space: nowrap; }
+.hint { font-size: 12px; color: #ddd; } .hint .cap { position: static; display: inline-block; margin-right: 3px; }
+#midi { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: center; border: 1px solid #c9c5bd; border-radius: 10px; background: #fff; padding: 10px 16px; margin: 0 0 14px; }
+#midi b { margin-right: 6px; } #midi select, #midi button { font: inherit; padding: 3px 8px; max-width: 280px; } #midi label { margin-right: 8px; }
+#midi fieldset { border: 0; margin: 0; padding: 0; } #midi fieldset:disabled { opacity: .5; }
+.lamp { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #c9c5bd; margin-right: 6px; } .lamp.on { background: #2fbf4f; }
+#midinote { flex-basis: 100%; font-size: 13px; color: #555; }
+#install { border: 1px solid #c9c5bd; border-radius: 10px; background: #fff; padding: 10px 16px; margin: 0 0 14px; } #install h2 { font-size: 17px; margin: 0; }
+#install iframe { display: block; width: 100%; height: 600px; border: 0; } #install p { margin: 6px 0; } #install code { background: #f4f2ee; padding: 1px 5px; border-radius: 4px; }
+#projects, #keys { border: 1px solid #c9c5bd; border-radius: 10px; background: #fff; padding: 10px 16px; margin: 0 0 14px; } #projects h2 { font-size: 17px; margin: 0 0 6px; }
+#projects details { margin: 10px 0 0; } #projects details .links { margin-top: 8px; } #projects summary { font-weight: normal; }
+#ask { border: 0; border-radius: 14px; padding: 18px 22px; width: min(860px, 94vw); max-height: 86vh; overflow: auto; color: #222; } #ask::backdrop { background: #000a; }
+#asktext { margin: 0 0 12px; font-size: 16px; } #places { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin-bottom: 14px; }
+#places button { font: inherit; text-align: left; padding: 6px 9px; border: 1px solid #c9c5bd; border-radius: 7px; background: #f4f2ee; color: #222; cursor: pointer; }
+#places button b { margin-right: 7px; } #places button.empty { color: #6b6b6b; background: #fff; } #places button:disabled { opacity: .45; cursor: default; } #places button:not(:disabled):hover { border-color: #222; }
+.links button { font: inherit; padding: 4px 12px; margin: 0 8px 8px 0; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+<header><h1>OLXR2+boris %VERSION% <span id="model"></span></h1><span>browser version, not official Erica Synths or M-VAVE firmware. Reload the page to choose the other panel</span></header>
+<div id="fit"><div id="panel">
+  <div id="start"><p>Which panel?</p>
+    <button data-panel="fm1">Turn on FM-1<small>the LXR on the keys and knobs of the FM-1</small></button>
+    <button data-panel="lxr">Turn on LXR-02<small>the original panel, with faders</small></button></div>
+</div></div>
+<div id="message" role="status"></div>
+<section id="midi" aria-label="MIDI">
+  <button id="midion">Switch on MIDI</button>
+  <fieldset id="midiin" disabled><i class="lamp" id="lampin"></i><b>MIDI in</b>
+    <label>Device <select id="indevice"><option value="">none</option></select></label>
+    <label>Channel <select id="inchannel"></select></label></fieldset>
+  <fieldset id="midiout" disabled><i class="lamp" id="lampout"></i><b>MIDI out</b>
+    <label>Device <select id="outdevice"><option value="">none</option></select></label>
+    <label>Channel <select id="outchannel"></select></label></fieldset>
+  <div id="midinote" role="status">The browser asks for permission first.</div>
+</section>
+<section id="projects" aria-labelledby="projectshead">
+<h2 id="projectshead">Projects</h2>
+<div class="links">
+  <button id="openfolder">Open a project folder ...</button>
+  <button id="openzip">Open a project ZIP ...</button>
+  <button id="savezip">Save a project as ZIP ...</button>
+  <button id="loadfm1">Load from FM-1 ...</button>
+  <button id="savefm1">Save to FM-1 ...</button>
+</div>
+<div id="projectnote" role="status">A project is a folder such as proj05 on the SD card of an LXR-02, with its kits, patterns and songs.</div>
+<details><summary>The whole SD card</summary><div class="links">
+  <button id="card">Replace all projects with those of an SD card ...</button>
+  <button id="erase">Start over with an empty card</button></div></details>
+<input id="folder" type="file" webkitdirectory multiple hidden><input id="zipfile" type="file" accept=".zip" hidden>
+</section>
+<dialog id="ask" aria-labelledby="asktext"><p id="asktext"></p><div id="places"></div><div class="links" id="answers"></div></dialog>
+<details id="keys"><summary>Mouse and keyboard</summary>
+<table>
+<tr><td>Knobs, faders</td><td>mouse wheel, or drag up and down</td></tr>
+<tr><td>SHIFT, LOAD, SAVE</td><td>click: held down until the next button. Example: click LOAD, then step 8 (KIT)</td></tr>
+<tr><td>COPY</td><td>click: held down until source and target voice are chosen, or BAR + is pressed; click it again to let go</td></tr>
+<tr><td>Hold any button</td><td>right click; click it again to let go</td></tr>
+<tr><td>Steps 1-8, 9-16</td><td>keys Q to I, keys A to K</td></tr>
+<tr><td>Voices 1-7</td><td>keys 1 to 7</td></tr>
+<tr><td>SHIFT, LOAD</td><td>Shift, L: press briefly, they stay down until the next button. Holding works too, but many computers block the touchpad while a key is down</td></tr>
+<tr><td>SELECT, PUSH</td><td>arrow keys left and right: through the menus; Enter. On the LXR-02: DATA, a click on it pushes</td></tr>
+<tr><td>PLAY, REC</td><td>space bar, Backspace</td></tr>
+<tr><td>Pages</td><td>hold Shift and press O (OSC), A (AEG), M (MOD), G (FM), F (FILTER), L (LFO), X (MIX), on the LXR-02 also C (CLICK); again for the next screen</td></tr>
+<tr><td>VOICE, PERF</td><td>V, P. Shift + V: step menu; Shift + P: track settings, random and Mikado</td></tr>
+<tr><td>SAVE, COPY</td><td>. and +: press briefly, they stay down as after a click. Example: . then I for KIT</td></tr>
+<tr><td>KIT, MORPH, SONG ...</td><td>press Shift briefly, then the key of the step, e.g. Shift, then F for CONFIG. In the same way + for the clear menu</td></tr>
+<tr><td>Selected setting</td><td>arrow keys up and down: change its value. With Shift: bigger steps</td></tr>
+<tr><td>BAR - and BAR +</td><td>Shift + arrow keys left and right</td></tr>
+</table></details>
+<!-- INSTALLER -->
+</main>
+<script>
+/*MACHINE*/
+</script>
+<script>
+/*PROJECTS*/
+</script>
+<script>
+'use strict';
+const WASM = /*WASM*/, WAVES = /*WAVES*/, WORKLET = /*WORKLET*/, TAPE = /*TAPE*/;
+const $ = (id) => document.getElementById(id), panel = $('panel');
+const say = (text) => { $('message').textContent = text; };
+
+// ---------------------------------------------------------------- panel, numbers as in src/fm1.h
+const KEY0 = 14, OCT_DOWN = 12;
+const buttons = [];
+const all = () => buttons.filter(Boolean);
+let node = null, send = () => {};
+function add(id, x, y, w, h, label, small, cls) {
+  const e = document.createElement('button');
+  e.className = 'k ' + cls;
+  e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+  e.append(label);
+  if (small) { const s = document.createElement('small'); s.textContent = small; e.append(s); }
+  panel.append(e);
+  buttons[id] = { e, id, down: false, held: false, once: false };
+  return e;
+}
+const WHITE = [0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26], KW = 1160 / 16;
+const VOICES = [1, 3, 5, 8, 10, 13, 15].map((key) => KEY0 + key);
+const FUNCTIONS = { 8: 'KIT', 9: 'MORPH', 10: 'SONG', 11: 'PROJECT', 12: 'CONFIG', 13: 'RELOAD', 14: 'LAST ST.', 15: 'FX', 16: 'PATTERN' };
+const LOAD = KEY0 + 17, SAVE = 5, PUSH = KEY0 + 25, COPY = 13, STICKY = [OCT_DOWN, LOAD, SAVE], BAR_DOWN = KEY0 + 20, BAR_UP = KEY0 + 22, SELECT = 0, SELECTED = 7;
+const LXR_OSC = KEY0 + 27, LXR_CLICK = KEY0 + 28;
+let kind = '';	// fm1 or lxr, chosen on the start screen
+// drawn after a photo of a real FM-1: what is printed on it, and the tape with the LXR's names
+function fm1Panel() {
+  const box = (cls, x, y, w, h) => {
+    const e = document.createElement('div');
+    e.className = cls;
+    e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+    panel.append(e);
+    return e;
+  };
+  // words: text and the middle of it on the panel; cut: the edges, as the scissors left them
+  const tape = (x, y, w, h, turn, cut, words) => {
+    const e = box('tape', x, y, w, h), strip = document.createElement('div');
+    e.style.transform = `rotate(${turn}deg)`;
+    strip.style.clipPath = `polygon(${cut})`;
+    for (const [text, middle] of words) {
+      const s = document.createElement('span');
+      s.textContent = text;
+      s.style.left = middle - x + 'px';
+      strip.append(s);
+    }
+    e.append(strip);
+    return e;
+  };
+  const button = (id, x, y, w, h, print, use, cls) => {
+    const e = add(id, x, y, w, h, '', '', cls);
+    e.innerHTML = print;
+    e.title = use;
+    e.setAttribute('aria-label', use);
+  };
+  box('glow', 193, -14, 100, 76);
+  box('plate', 323, 50, 280, 276);
+  panel.insertAdjacentHTML('beforeend', '<canvas id="screen" width="240" height="240" role="img" aria-label="Display"></canvas>');
+  box('plate', 80, 290, 192, 58);
+  box('plate', 649, 194, 466, 164);
+  box('plate keys', 48, 394, 1108, 262);
+  for (const [x, y] of [[882, 276], [338, 526], [540, 527], [809, 528], [1009, 529]]) box('hole', x, y, 7, 7);
+  [['FX', 'OSC and CLICK'], ['SEL', 'AEG'], ['ENV', 'MOD'], ['LFO', 'FM'], ['EDIT', 'FILTER'], ['GLO', 'SAVE'], ['HOME', 'VOICE'], ['SAVE', 'PERF'],
+   ['ARP', 'LFO'], ['SEQ', 'MIX'], ['PLAY<hr>STOP', 'PLAY', 'play'], ['REC', 'REC', 'rec']].forEach(([print, use, cls], i) =>
+    button(i, 670 + i % 6 * 73.4, i < 6 ? 207 : 281, 60, 62, print, use, 'f ' + (cls || '')));
+  button(OCT_DOWN, 92, 298, 78, 42, 'OCT-', 'SHIFT', 'f low');
+  button(COPY, 182, 298, 78, 42, 'OCT+', 'COPY', 'f low');
+  const middle = (white) => 93 + white * 67.95;
+  [[1, 'OP1'], [3, 'OP2'], [5, 'OP3'], [8, 'OP4'], [10, 'OP5'], [13, 'OP6'], [15, 'PIT'], [17, 'GLO', 'LOAD'], [20, 'MONO', 'BAR -'], [22, 'POLY', 'BAR +'],
+   [25, '', 'PUSH (encoder)']].forEach(([key, print, use], i) => button(KEY0 + key, middle(WHITE.indexOf(key - 1) + 0.56) - 29, 411, 58, 112, '<i></i>' + print,
+    use || 'voice ' + (i + 1), 'f key black' + (use ? '' : ' v')));
+  WHITE.forEach((key, i) => button(KEY0 + key, middle(i) - 30, 530, 60, 118, '<i></i>', `step ${i + 1}` + (FUNCTIONS[i + 1] ? ', ' + FUNCTIONS[i + 1] : ''), 'f key'));
+  for (const [name, x, y, use, id] of [['MASTER', 122, 54, 'volume', -1], ['SELECT', 243, 54, 'LXR encoder', 0], ['PRESETS', 122, 176, 'the selected value', 2],
+    ['ALGORITHM', 243, 176, 'voice 1-7', 1], ['KNOB1', 690, 54, 'row 1', 3], ['KNOB2', 820, 54, 'row 2', 4], ['KNOB3', 950, 54, 'row 3', 5],
+    ['KNOB4', 1080, 54, 'row 4', 6]]) knob(name, x, y, use, id).title = use;
+  const column = (i) => 700 + i * 73.4;
+  tape(652, 158, 446, 33, 0.25, '1.2% 4%, 34% 0, 99.6% 6%, 100% 97%, 47% 100%, 0 95%', ['OSC', 'AEG', 'MOD', 'FM', 'FLT', 'SAV'].map((t, i) => [t, column(i)]));
+  tape(652, 361, 308, 31, -0.3, '0 5%, 99.4% 0, 100% 96%, 52% 100%, 0.8% 97%', ['VOI', 'PER', 'LFO', 'MIX'].map((t, i) => [t, column(i)]));
+  tape(97, 350, 168, 35, 0.6, '0.6% 0, 100% 5%, 98.6% 100%, 0 94%', [['SHF', 133], ['CPY', 221]]);
+  // between the black keys: small ones, the arrow points to the key
+  for (const [x, y, turn, cut, text, arrow] of [[773, 424, -1.2, '0 4%, 98% 0, 100% 95%, 3% 100%', 'LOAD', 'left'], [775, 468, 1, '2% 0, 100% 6%, 98% 100%, 0 96%', 'BAR-', 'right'],
+    [977, 424, 0.8, '0 0, 100% 5%, 97% 100%, 2% 95%', 'BAR+', 'left'], [979, 468, -1, '3% 3%, 99% 0, 100% 100%, 0 95%', 'PUSH', 'right']])
+    tape(x, y, 74, 27, turn, cut, [[text, x + (arrow === 'left' ? 43 : 31)]]).classList.add('small', arrow);
+  tape(531, 660, 622, 34, 0.15, '1.6% 0, 60% 4%, 100% 1%, 99.5% 98%, 30% 100%, 0 93%',
+    ['KIT', 'MOR', 'SON', 'PRO', 'CON', 'REL', 'LST', 'FX', 'PAT'].map((t, i) => [t, middle(7 + i)]));
+}
+
+// The LXR-02's panel. The buttons are larger than on the original, the computer's keys are on them
+const TRACKS = ['DRUM1', 'DRUM2', 'DRUM3', 'SNARE', 'CLP/CYM', 'CL HH', 'OP HH'];
+function lxrPanel() {
+  panel.insertAdjacentHTML('beforeend', TAPE + '<div class="corner">LXR-02</div><div id="lcdframe"></div>'
+    + '<canvas id="lcd" width="1008" height="232" role="img" aria-label="Display"></canvas>');
+  const column = (i) => 51 + i * 73.2;
+  const box = (cls, x, y, w, h) => {
+    const e = document.createElement('div');
+    e.className = cls;
+    e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+    panel.append(e);
+  };
+  // "=": on white, as the functions with SHIFT
+  const name = (x, y, text) => {
+    const e = document.createElement('div');
+    e.className = 'name';
+    e.style.cssText = `left:${x - 36}px;top:${y}px`;
+    for (const part of text.split('|')) {
+      const s = document.createElement('span');
+      s.textContent = part.replace('=', '');
+      if (part.startsWith('=')) s.className = 'w';
+      e.append(s);
+    }
+    panel.append(e);
+  };
+  const round = (id, i, y, d, text, cls) => add(id, column(i) - d / 2, y - d / 2, d, d, '', '', 'r ' + cls).setAttribute('aria-label', text);
+  for (let i = 0; i < 4; i++) knob('', 94 + i * 118, 223, '', 3 + i);
+  const encoder = knob('', 581, 88, 'DATA', 0);
+  encoder.classList.add('push');
+  buttons[PUSH] = { e: encoder, id: PUSH, down: false, held: false, once: false };
+  round(BAR_DOWN, 7, 312, 48, 'BAR -', '');
+  round(BAR_UP, 8, 312, 48, 'BAR +', '');
+  name(column(7), 341, '◂');
+  name(column(7.5), 341, 'BAR');
+  name(column(8), 341, '▸');
+  for (let i = 0; i < 7; i++) {
+    name(column(9 + i), 40, [...TRACKS.slice(0, 5), 'HIHATS', 'VOLUME'][i]);
+    fader(i, column(9 + i), 62);
+    round(VOICES[i], 9 + i, 312, 48, 'voice ' + (i + 1), 'v');
+    name(column(9 + i), 341, TRACKS[i]);
+  }
+  for (const [from, to] of [[0, 3], [4, 7], [8, 15]]) box('group', column(from) - 33, 369, column(to) - column(from) + 66, 84);
+  [[OCT_DOWN, '=SHIFT'], [10, 'PLAY'], [11, 'REC'], [COPY, 'COPY|=CLR'], [6, 'VOICE'], [7, 'PERF'], [LOAD, 'LOAD'], [SAVE, 'SAVE'],
+   [LXR_OSC, 'OSC'], [1, 'AEG'], [2, 'MOD'], [3, 'FM'], [LXR_CLICK, 'CLICK'], [4, 'FILTER'], [8, 'LFO'], [9, 'MIX']].forEach(([id, text], i) => {
+    round(id, i, 402, 48, text.replace(/[=|]/g, ' ').trim(), '');
+    name(column(i), 432, text);
+  });
+  [...TRACKS, 'KIT', 'MORPH', 'SONG', 'PROJECT', '=CONFIG', '=RELOAD', '=LAST STEP', '=FX', '=PATTERN'].forEach((text, i) => {
+    box(i % 4 ? 'pad' : 'pad w', column(i) - 33, 466, 66, 66);
+    round(KEY0 + WHITE[i], i, 499, 56, 'step ' + (i + 1), '');
+    name(column(i), 538, text);
+  });
+}
+
+function press(b, down) {
+  if (b.down === down) return;
+  if (down) {
+    b.others = false;
+    for (const o of all()) if (o.down) o.others = true;	// something else is pressed while o is down
+  }
+  b.down = down;
+  b.e.classList.toggle('down', down);
+  send({ button: b.id, pressed: down });
+}
+function hold(b, once) { b.held = true; b.once = once; b.e.classList.add('held'); press(b, true); }
+function letGo(b) { b.held = false; b.e.classList.remove('held'); press(b, false); }
+function released(b) {	// the button after a click on SHIFT, LOAD or SAVE lets go of that one
+  press(b, false);
+  const copy = buttons[COPY];
+  if (b !== copy && copy.held && copy.once && (!b.e.classList.contains('v') || ++copy.voices === 2)) letGo(copy);	// source and target
+  if (b.id === COPY) return;	// SHIFT + COPY (clear) goes on with SHIFT
+  for (const s of STICKY) if (s !== b.id && buttons[s].held && buttons[s].once) letGo(buttons[s]);
+}
+// SHIFT, LOAD, SAVE and COPY stay down after a click or a short key press on them alone
+function lifted(b) {
+  if (b.others || !(STICKY.includes(b.id) || b.id === COPY && !buttons[OCT_DOWN].down)) { released(b); return; }
+  b.voices = 0;
+  hold(b, true);
+}
+function attach() {
+for (const b of all()) {
+  if (b.id === PUSH && kind === 'lxr') continue;	// the encoder: a click on it, see knob()
+  b.e.oncontextmenu = (e) => e.preventDefault();
+  b.e.onpointerdown = (e) => {
+    e.preventDefault();
+    if (b.held) { letGo(b); b.skip = true; return; }
+    if (e.button === 2) { hold(b, false); b.skip = true; return; }
+    b.e.setPointerCapture(e.pointerId);
+    b.skip = false;
+    press(b, true);
+  };
+  b.e.onpointerup = b.e.onpointercancel = () => {
+    if (!b.skip && b.down) lifted(b);
+  };
+}
+}
+
+// ---------------------------------------------------------------- knobs
+let volume = 0.8;
+function knob(name, x, y, use, id) {
+  const e = document.createElement('div');
+  e.className = id < 0 ? 'knob master' : 'knob';
+  e.style.cssText = `left:${x - 50}px;top:${y - 15}px`;
+  e.innerHTML = `${name}<i></i><b>${use}</b>`;
+  panel.append(e);
+  const dial = e.querySelector('i');
+  let angle = id < 0 ? (volume - 0.5) * 270 : 0, from = 0, rest = 0, wheel = 0, moved = true;
+  const show = () => { dial.style.transform = `rotate(${angle}deg)`; };
+  const turn = (steps) => {
+    if (id < 0) {
+      volume = Math.min(1, Math.max(0, volume + steps / 50));
+      angle = (volume - 0.5) * 270;
+      send({ volume: volume * volume });
+    } else {
+      angle += steps * 15;
+      const one = Math.sign(steps);
+      for (let i = 0; i < Math.abs(steps); i++) send({ encoder: id, steps: one });
+    }
+    show();
+  };
+  show();
+  e.onpointerdown = (ev) => { ev.preventDefault(); e.setPointerCapture(ev.pointerId); from = ev.clientY; rest = 0; moved = false; };
+  e.onpointermove = (ev) => {
+    if (!e.hasPointerCapture(ev.pointerId)) return;
+    rest += from - ev.clientY;
+    from = ev.clientY;
+    const steps = Math.trunc(rest / 7);
+    if (steps) { rest -= steps * 7; moved = true; turn(steps); }
+  };
+  if (id === 0 && kind === 'lxr') e.onpointerup = () => { if (!moved) { press(buttons[PUSH], true); released(buttons[PUSH]); } };
+  e.addEventListener('wheel', (ev) => {
+    ev.preventDefault();
+    wheel -= ev.deltaMode ? ev.deltaY * 33 : ev.deltaY;	// a mouse's notch is about 100, trackpads send small parts
+    const steps = Math.trunc(wheel / 50);
+    if (steps) { wheel = 0; turn(Math.sign(steps) * Math.min(4, Math.ceil(Math.abs(steps) / 2))); }
+  }, { passive: false });
+  return e;
+}
+const faders = [1, 1, 1, 1, 1, 1, volume];	// voices 1-6, main volume
+function sendFader(i) { send(i < 6 ? { fader: i, value: faders[i] } : { volume: volume * volume }); }
+function fader(i, x, y) {
+  const e = document.createElement('div');
+  e.className = 'fader';
+  e.style.cssText = `left:${x - 30}px;top:${y}px`;
+  e.innerHTML = '<i></i><b></b>';
+  panel.append(e);
+  const set = (value) => {
+    faders[i] = Math.min(1, Math.max(0, value));
+    if (i === 6) volume = faders[i];
+    e.lastChild.style.top = (1 - faders[i]) * 170 + 'px';
+    sendFader(i);
+  };
+  const point = (ev) => { const r = e.getBoundingClientRect(); set(1 - ((ev.clientY - r.top) * 196 / r.height - 13) / 170); };
+  e.onpointerdown = (ev) => { ev.preventDefault(); e.setPointerCapture(ev.pointerId); point(ev); };
+  e.onpointermove = (ev) => { if (e.hasPointerCapture(ev.pointerId)) point(ev); };
+  e.addEventListener('wheel', (ev) => { ev.preventDefault(); set(faders[i] - Math.sign(ev.deltaY) * 0.02); }, { passive: false });
+  set(faders[i]);
+}
+
+// ---------------------------------------------------------------- keyboard
+const KEYS = { ShiftLeft: OCT_DOWN, ShiftRight: OCT_DOWN, KeyL: LOAD, KeyP: 7, KeyV: 6, Enter: PUSH, Space: 10, Backspace: 11 };
+'QWERTYUIASDFGHJK'.split('').forEach((c, i) => { KEYS['Key' + c] = KEY0 + WHITE[i]; });
+VOICES.forEach((id, i) => { KEYS['Digit' + (i + 1)] = id; });
+const PAGES = { KeyO: 0, KeyA: 1, KeyM: 2, KeyG: 3, KeyF: 4, KeyL: 8, KeyX: 9 };	// with Shift; on the LXR also C for CLICK
+// + and . are on other keys in every country, on some with Shift
+const symbols = {};
+function symbol(e) {
+  if (e.key === '+' || e.code === 'NumpadAdd' || e.code === 'Equal' && e.key === '=') return COPY;
+  if (e.key === '.' || e.code === 'NumpadDecimal') return SAVE;
+  return undefined;
+}
+// a button on its own although the computer's Shift key also holds SHIFT
+function withoutShift(b) {
+  const shift = buttons[OCT_DOWN];
+  if (shift.down) send({ button: OCT_DOWN, pressed: false });
+  press(b, true);
+  released(b);
+  if (shift.held && shift.once) letGo(shift);
+  else if (shift.down) send({ button: OCT_DOWN, pressed: true });
+}
+addEventListener('keydown', (e) => {
+  if (!node || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('.links, #midi, #projects, #ask, summary')) return;
+  if (e.code === 'ArrowUp' || e.code === 'ArrowDown') {	// with SHIFT: bigger steps
+    e.preventDefault();
+    buttons[OCT_DOWN].others = true;
+    send({ encoder: SELECTED, steps: e.code === 'ArrowUp' ? 1 : -1 });
+    return;
+  }
+  if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+    e.preventDefault();
+    const up = e.code === 'ArrowRight';
+    // the bar only: with SHIFT, the firmware would also change the length of the track
+    if (e.shiftKey || buttons[OCT_DOWN].down) { if (!e.repeat) withoutShift(buttons[up ? BAR_UP : BAR_DOWN]); }
+    else send({ encoder: SELECT, steps: up ? 1 : -1 });
+    return;
+  }
+  // only while Shift is held: after a short press of it, the letters are SHIFT + step
+  if (e.shiftKey && PAGES[e.code] !== undefined) {
+    e.preventDefault();
+    if (!e.repeat) withoutShift(buttons[PAGES[e.code]]);
+    return;
+  }
+  const id = KEYS[e.code] ?? symbol(e);
+  if (id === undefined) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  if (KEYS[e.code] === undefined) {
+    symbols[e.code] = id;
+    if (e.shiftKey) letGo(buttons[OCT_DOWN]);	// Shift was only for typing the +
+  }
+  const b = buttons[id];
+  b.key = !b.held;	// pressing it again lets go
+  if (b.held) letGo(b); else press(b, true);
+});
+addEventListener('keyup', (e) => { const id = KEYS[e.code] ?? symbols[e.code]; if (id !== undefined && buttons[id].key && buttons[id].down && !buttons[id].held) lifted(buttons[id]); });
+addEventListener('blur', () => { for (const b of all()) if (b.down) letGo(b); });
+
+// the keys on the buttons, as they are printed on this computer's keyboard
+const cap = (text) => { const c = document.createElement('span'); c.className = 'cap'; c.textContent = text; return c; };
+const hint = (x, y, keys, text) => {
+  const e = document.createElement('div');
+  e.className = 'hint';
+  e.style.cssText = `left:${x}px;top:${y}px`;
+  for (const k of keys) e.append(cap(k));
+  e.append(text);
+  panel.append(e);
+};
+async function showKeys() {
+  let layout = null;
+  try { layout = await navigator.keyboard.getLayoutMap(); } catch (e) { /* only some browsers tell */ }
+  const german = /^(de|cs|hu|sk|sl|hr)\b/.test(navigator.language), french = /^fr\b/.test(navigator.language);
+  const name = (code) => {
+    const c = code.slice(-1);
+    const own = layout && layout.get(code);
+    if (own) return own.toUpperCase();
+    return german && c === 'Y' ? 'Z' : french && 'AQWM'.includes(c) ? { A: 'Q', Q: 'A', W: 'Z', M: ',' }[c] : c;
+  };
+  const names = { ShiftLeft: '⇧', Enter: '↵', Space: 'Space', Backspace: '⌫' };
+  const PAGES_ON = new Set(Object.values(PAGES));
+  for (const [code, id] of Object.entries(KEYS)) if (code !== 'ShiftRight' && !PAGES_ON.has(id))
+    buttons[id].e.append(cap(names[code] || name(code)));
+  for (const [code, id] of Object.entries(PAGES)) buttons[id].e.append(cap('⇧ ' + name(code)));
+  buttons[BAR_DOWN].e.append(cap('⇧ ←'));
+  buttons[BAR_UP].e.append(cap('⇧ →'));
+  buttons[SAVE].e.append(cap('.'));
+  buttons[COPY].e.append(cap('+'));
+  if (kind === 'lxr') {
+    hint(560, 236, ['←', '→'], '');
+    hint(160, 312, ['↑', '↓'], 'turn the selected knob');
+    return;
+  }
+  hint(277, 86, ['←', '→'], '');
+  hint(800, 136, ['↑', '↓'], 'turn the selected row');
+}
+
+// ---------------------------------------------------------------- MIDI
+let midi = null, sounding = new Map();	// sounding: notes that were sent, "channel status, note" -> output
+const setup = { input: '', inChannel: 'voice', output: '', outChannel: 'lxr' };
+try { Object.assign(setup, JSON.parse(localStorage.getItem('olxr2-boris-fm1-midi') || '{}')); } catch (e) { /* not kept */ }
+const lamp = (id) => { const e = $(id); e.classList.add('on'); clearTimeout(e.off); e.off = setTimeout(() => e.classList.remove('on'), 90); };
+function options(select, list, chosen) {
+  select.replaceChildren(...list.map(([value, text]) => new Option(text, value, false, value === chosen)));
+}
+const CHANNELS = Array.from({ length: 16 }, (_, i) => [String(i + 1), String(i + 1)]);
+options($('inchannel'), [['voice', 'all, play the selected voice'], ...CHANNELS.map(([v]) => [v, v + ', play the selected voice']), ['lxr', 'as set on the LXR']], setup.inChannel);
+options($('outchannel'), [['lxr', 'as set on the LXR'], ...CHANNELS], setup.outChannel);
+function received(e) {
+  const d = e.data;
+  if (!d || !d.length || d[0] === 0xF0 || d[0] === 0xF7 || d[0] < 0x80) return;
+  const toSelected = setup.inChannel !== 'lxr', isChannel = d[0] < 0xF0;
+  if (isChannel && toSelected && setup.inChannel !== 'voice' && (d[0] & 15) !== setup.inChannel - 1) return;
+  if (d[0] !== 0xF8 && d[0] !== 0xFE) lamp('lampin');
+  send({ midi: [d[0], d[1] || 0, d[2] || 0], toSelected });
+}
+function midiSend(messages, time) {
+  const out = midi && setup.output && midi.outputs.get(setup.output);
+  if (!out || out.state !== 'connected') return;
+  // the moment at which this frame is heard
+  const now = audio && audio.getOutputTimestamp ? audio.getOutputTimestamp() : null;
+  const at = now && now.performanceTime ? now.performanceTime + (time - now.contextTime) * 1000 : 0;
+  for (const m of messages) {
+    const kind = m[0] & 0xF0;
+    if (m[0] < 0xF0 && setup.outChannel !== 'lxr') m[0] = kind | (setup.outChannel - 1);
+    if (kind === 0x90) sounding.set((0x80 | m[0] & 15) + ',' + m[1], out);
+    else if (kind === 0x80) sounding.delete(m[0] + ',' + m[1]);
+    out.send(m, at);
+    if (m[0] !== 0xF8) lamp('lampout');
+  }
+}
+// nothing may go on sounding when the output or its channel changes. In a moment: notes may still be on their way
+function silence() {
+  for (const [note, out] of sounding) if (out.state === 'connected') out.send([...note.split(',').map(Number), 0], performance.now() + 200);
+  sounding.clear();
+}
+function showDevices() {
+  for (const [side, ports] of [['in', midi.inputs], ['out', midi.outputs]]) {
+    const key = side + 'put', list = [['', 'none']];
+    if (side === 'in') list.push(['*', 'all']);
+    for (const p of ports.values()) if (p.state === 'connected') list.push([p.id, p.name || p.id]);
+    if (setup[key] && !list.some(([v]) => v === setup[key])) list.push([setup[key], 'not connected']);
+    options($(side + 'device'), list, setup[key]);
+    $('midi' + side).disabled = false;
+  }
+  for (const p of midi.inputs.values()) p.onmidimessage = setup.input === '*' || setup.input === p.id ? received : null;
+  $('midinote').textContent = midi.inputs.size + midi.outputs.size ? '' : 'No MIDI devices found. Connect one, it appears here by itself.';
+}
+async function midiOn() {
+  if (!navigator.requestMIDIAccess) { $('midinote').textContent = 'This browser has no MIDI. Chrome, Edge and Brave have it.'; return; }
+  try { midi = await navigator.requestMIDIAccess(); } catch (e) {
+    $('midinote').textContent = e.name === 'NotAllowedError' ? 'The browser did not allow MIDI. Allow it in the settings of this page, left of the address, and try again.'
+      : 'The MIDI of this computer could not be started: ' + e.message;
+    return;
+  }
+  $('midion').hidden = true;
+  midi.onstatechange = showDevices;
+  if (setup.used === undefined) { setup.used = true; setup.input = '*'; }
+  showDevices();
+}
+$('midion').onclick = () => { $('midion').blur(); midiOn(); };
+for (const [id, key] of [['indevice', 'input'], ['inchannel', 'inChannel'], ['outdevice', 'output'], ['outchannel', 'outChannel']]) $(id).onchange = (e) => {
+  if (id.startsWith('out')) silence();
+  setup[key] = e.target.value;
+  try { localStorage.setItem('olxr2-boris-fm1-midi', JSON.stringify(setup)); } catch (x) { /* not kept */ }
+  showDevices();
+  e.target.blur();	// the keys play again
+};
+// allowed before: on at once
+if (navigator.permissions) navigator.permissions.query({ name: 'midi' }).then((p) => { if (p.state === 'granted') midiOn(); }).catch(() => {});
+
+// ---------------------------------------------------------------- the card, kept by the browser
+const db = new Promise((done) => {
+  try {
+    const r = indexedDB.open('olxr2-boris-fm1', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('sectors');
+    r.onsuccess = () => done(r.result);
+    r.onerror = () => done(null);
+  } catch (e) { done(null); }
+});
+async function store(action) {	// action(store) in one transaction
+  const d = await db;
+  if (!d) return null;
+  return new Promise((done, fail) => {
+    const t = d.transaction('sectors', 'readwrite'), result = action(t.objectStore('sectors'));
+    t.oncomplete = () => done(result);
+    t.onerror = t.onabort = () => fail(t.error);
+  });
+}
+async function readCard() {
+  const sectors = [];
+  await store((s) => { s.openCursor().onsuccess = (e) => { const c = e.target.result; if (c) { sectors.push([c.key, c.value]); c.continue(); } }; });
+  return sectors;
+}
+let warned = false;
+function saveCard(sectors) {
+  store((s) => { for (const [n, data] of sectors) s.put(data, n); }).then((ok) => { if (ok === null) throw 0; }).catch(() => {
+    if (!warned) say('This browser does not keep the card: everything is gone when the page is closed.');
+    warned = true;
+  });
+}
+
+// ---------------------------------------------------------------- start
+let audio = null, context2d = null, font = null, text = null, files = null;
+// the LXR's display: 2 x 16 characters of 5 x 8 dots
+function drawText() {
+  if (!font || !text) return;
+  const c = $('lcd').getContext('2d'), dot = 10, cell = 63;
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, 1008, 232);
+  c.fillStyle = '#f0202c';
+  for (let i = 0; i < 32; i++) for (let x = 0; x < 5; x++) for (let y = 0; y < 8; y++) {
+    const cursor = y === 7 && text[32] & 0x80 && (text[32] & 31) === i;
+    if (cursor || font[text[i] * 5 + x] >> y & 1) c.fillRect((i & 15) * cell + 6 + x * dot, (i >> 4) * 122 + 16 + y * dot, dot - 1.5, dot - 1.5);
+  }
+}
+function choose(which) {
+  kind = which;
+  document.body.className = which;
+  $('model').textContent = which === 'lxr' ? 'on the LXR-02' : 'for the FM-1';
+  if (which === 'lxr') { PAGES.KeyO = LXR_OSC; PAGES.KeyC = LXR_CLICK; lxrPanel(); } else { fm1Panel(); context2d = $('screen').getContext('2d'); }
+  attach();
+  showKeys();
+  fit();
+}
+function receive(d) {
+  if (d.screen && context2d) context2d.putImageData(new ImageData(new Uint8ClampedArray(d.screen.buffer, d.screen.byteOffset, d.screen.length), 240, 240), 0, 0);
+  if (d.lights) for (const b of all()) b.e.classList.toggle('lit', d.lights[b.id] === '1');
+  if (d.midi) midiSend(d.midi, d.time);
+  if (d.sectors) saveCard(d.sectors);
+  if (d.files && asked.has(d.number)) { asked.get(d.number)(Uint8Array.from(d.files)); asked.delete(d.number); }
+  if (d.lcd && kind === 'lxr') { text = d.lcd; drawText(); }
+  if (d.ready) {
+    font = d.font;
+    say('');
+    if (kind === 'lxr') { faders.forEach((_, i) => sendFader(i)); drawText(); }
+  }
+  if (d.failed) say('These files did not fit or could not be read: ' + d.failed.join(', '));
+  if (d.error) say('The firmware has stopped: ' + d.error + '. Reload the page.');
+}
+function unpack(data) {
+  const packed = new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))]);
+  return new Response(packed.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+async function start(files) {
+  if (audio) { await audio.close(); audio = node = null; }
+  audio = new AudioContext({ sampleRate: 44100, latencyHint: 'interactive' });
+  const wasm = await unpack(WASM), waves = [];
+  for (const [name, data] of WAVES) waves.push([name, new Uint8Array(await unpack(data))]);
+  if (files) await store((s) => s.clear());
+  const options = { wasm, waves, files, sectors: files ? null : await readCard(), seed: Date.now() % 0xFFFFFFFF, volume: volume * volume };
+  try {
+    // from a file, a worklet loads from a data: address but not from a blob: one
+    await audio.audioWorklet.addModule('data:text/javascript;base64,' + WORKLET);
+    node = new AudioWorkletNode(audio, 'fm1', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: options });
+    node.port.onmessage = (e) => receive(e.data);
+    send = (d) => node && node.port.postMessage(d);
+  } catch (e) {
+    console.log('no worklet, the sound is calculated in the page', e);
+    node = audio.createScriptProcessor(1024, 0, 2);
+    const host = new Host(options, receive);
+    node.onaudioprocess = (ev) => host.process(ev.outputBuffer.getChannelData(0), ev.outputBuffer.getChannelData(1), ev.playbackTime);
+    send = (d) => host.receive(d);
+  }
+  node.connect(audio.destination);
+  await audio.resume();
+}
+const run = (card) => {
+  if (!kind) { files = card; scrollTo(0, 0); say('The card is ready. Turn on one of the two.'); return; }
+  say('Loading ...');
+  start(card).catch((e) => say('Could not start: ' + e));
+};
+for (const b of document.querySelectorAll('#start button')) b.onclick = () => { $('start').remove(); choose(b.dataset.panel); run(files); };
+
+$('erase').onclick = async () => {
+  if ($('erase').dataset.sure) {
+    delete $('erase').dataset.sure;
+    $('erase').textContent = 'Start over with an empty card';
+    await store((s) => s.clear());
+    $('erase').blur();
+    run({ dirs: [], files: [] });
+  } else {
+    $('erase').dataset.sure = 1;
+    $('erase').textContent = 'Really delete all kits and patterns in this page?';
+  }
+};
+$('card').onclick = () => { folderFor = 'card'; $('folder').click(); };
+$('folder').onchange = async () => {
+  const list = [...$('folder').files];
+  $('folder').value = '';
+  if (folderFor === 'project') { projectAction(async () => openProjects(findProjects(await Promise.all(list.filter((f) => f.size <= FILES.LARGEST).map(async (f) =>
+    [f.webkitRelativePath, new Uint8Array(await f.arrayBuffer())]))))); return; }
+  $('card').blur();
+  const tree = { dirs: [], files: [] }, names = new Map([['', { path: '', used: new Set() }]]);
+  let size = 0, skipped = 0;
+  for (const f of list) {
+    const parts = f.webkitRelativePath.split('/').slice(1);	// without the chosen folder itself
+    if (parts.some((p) => p.startsWith('.')) || /\.img$/i.test(f.name)) continue;
+    if (size + f.size > 12e6) { skipped++; continue; }
+    size += f.size;
+    let key = '';
+    for (let i = 0; i < parts.length; i++) {
+      const above = names.get(key);
+      key += '/' + parts[i];
+      if (names.has(key)) continue;
+      const path = above.path + '/' + shortName(parts[i], above.used);
+      names.set(key, { path, used: new Set() });
+      if (i < parts.length - 1) tree.dirs.push(path);
+      else tree.files.push([path, new Uint8Array(await f.arrayBuffer())]);
+    }
+  }
+  if (!tree.dirs.some((d) => /^\/PROJ\d\d$/.test(d))) { say('No folders proj00, proj01 ... in there. For a single project use "Open a project folder".'); return; }
+  say(tree.files.length + ' files loaded into this page.' + (skipped ? ' ' + skipped + ' did not fit (long samples).' : ''));
+  run(tree);
+};
+
+// ---------------------------------------------------------------- single projects: projects.js
+let folderFor = 'card';
+const asked = new Map();
+let askedNumber = 0;
+const note = (text) => { $('projectnote').textContent = text; };
+const toFirmware = (d) => new Promise((done, fail) => {
+  const number = ++askedNumber, timer = setTimeout(() => { asked.delete(number); fail(new Error('the firmware in this page does not answer')); }, 20000);
+  asked.set(number, (a) => { clearTimeout(timer); done(a); });
+  send({ ...d, number });
+});
+const here = new Projects((files) => toFirmware({ files }));
+const two = (n) => String(n).padStart(2, '0');
+
+// a question with a place for each project. names: text or null (empty). Returns its number, the text of an answer or null
+function ask(text, names, answers = [], onlyFull = false) {
+  $('asktext').textContent = text;
+  const button = (parent, label, value, close) => {
+    const b = document.createElement('button');
+    b.append(...label);
+    b.onclick = () => close(value);
+    $(parent).append(b);
+    return b;
+  };
+  $('places').replaceChildren();
+  $('answers').replaceChildren();
+  return new Promise((done) => {
+    const close = (value) => { $('ask').oncancel = null; $('ask').close(); done(value); };
+    names.forEach((name, i) => {
+      const number = document.createElement('b');
+      number.textContent = i;		// as the LXR counts them
+      const b = button('places', [number, name === null ? 'empty' : name], i, close);
+      b.classList.toggle('empty', name === null);
+      b.disabled = onlyFull && name === null;
+    });
+    for (const a of answers) button('answers', [a], a, close);
+    button('answers', ['Cancel'], null, close);
+    $('ask').oncancel = (e) => { e.preventDefault(); close(null); };
+    $('ask').showModal();
+  });
+}
+const sure = async (place, name, where) => name === null || await ask(`Place ${place} ${where} holds "${name}". Replace it?`, [], ['Replace']) === 'Replace';
+
+let isBusy = false;
+async function projectAction(action) {
+  if (isBusy) return;
+  if (!node) { note('Turn on one of the two panels first.'); scrollTo(0, 0); return; }
+  isBusy = true;
+  for (const b of $('projects').querySelectorAll('button')) b.disabled = true;
+  try { await action(); } catch (e) { note('That did not work: ' + e.message + '.'); }
+  for (const b of $('projects').querySelectorAll('button')) b.disabled = false;
+  isBusy = false;
+}
+const percent = (text) => (part) => note(`${text} ${Math.round(part * 100)} %`);
+
+async function intoPage(files, place) {
+  const { patterns } = await here.hello();
+  await here.write(place, projectFor(files, patterns).files);
+  if ((await toFirmware({ open: place }))[0]) throw new Error('the project could not be opened');
+}
+async function openProjects(found) {	// from findProjects()
+  if (!found.length) { note('There is no project in there. Choose a folder such as proj05 from the SD card, with files like 01-NAME.SND and 01-NAME.PAT.'); return; }
+  let which = 0;
+  if (found.length > 1) which = await ask('Which project?', found.map((f) => `${f.folder} ${projectName(f.files)}`));
+  if (which === null) return;
+  const name = projectName(found[which].files), names = await here.names();
+  const place = await ask(`Where in this page shall "${name}" go?`, names);
+  if (place === null || !await sure(place, names[place], 'in this page')) return;
+  await intoPage(found[which].files, place);
+  note(`"${name}" is open, on place ${place} of this page.`);
+}
+$('openfolder').onclick = () => { folderFor = 'project'; $('folder').click(); };
+$('openzip').onclick = () => $('zipfile').click();
+$('zipfile').onchange = () => {
+  const file = $('zipfile').files[0];
+  projectAction(async () => { if (file) await openProjects(findProjects(await unzip(new Uint8Array(await file.arrayBuffer())))); });
+  $('zipfile').value = '';
+};
+$('savezip').onclick = () => projectAction(async () => {
+  const names = await here.names(), place = await ask('Which project of this page? It is saved as you last saved it with SAVE + PROJECT.', names, [], true);
+  if (place === null) return;
+  const folder = 'proj' + two(place), files = projectFor(await here.read(place), Infinity).files, link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([zip(files.map(([name, data]) => [folder + '/' + name, data]))], { type: 'application/zip' }));
+  link.download = `${folder}-${names[place].replace(/[^A-Za-z0-9_-]+/g, '_')}.zip`;
+  link.click();
+  note(`Saved ${link.download}. For an LXR-02, unpack it and put the folder ${folder} on the SD card: it is project ${place} there.`);
+});
+
+async function withFm1(action) {
+  note('Looking for the FM-1 ... If the browser asks, allow MIDI.');
+  if (!navigator.requestMIDIAccess) throw new Error('this browser has no MIDI. Chrome, Edge and Brave have it');
+  let access;
+  try { access = await navigator.requestMIDIAccess({ sysex: true }); } catch (e) { throw new Error('the browser did not give access to MIDI (' + e.message + ')'); }
+  const fm1 = await findFm1(access);
+  if (!fm1) throw new Error('no FM-1 with OLXR2+boris 0.21 or later answers. Is it connected by USB and switched on, and "Memory to USB" closed');
+  try { await action(fm1); } finally { fm1.close(); }
+}
+$('loadfm1').onclick = () => projectAction(() => withFm1(async (fm1) => {
+  const names = await fm1.names(), from = await ask('Which project of the FM-1?', names, ['All of them'], true), own = await here.names();
+  if (from === null) { note(''); return; }
+  if (from !== 'All of them') {
+    const files = await fm1.read(from, percent(`Loading "${names[from]}" from the FM-1 ...`));
+    const to = await ask(`Where in this page shall "${names[from]}" go?`, own);
+    if (to === null || !await sure(to, own[to], 'in this page')) { note(''); return; }
+    await intoPage(files, to);
+    note(`"${names[from]}" is open, on place ${to} of this page.`);
+    return;
+  }
+  const full = names.map((n, i) => i).filter((i) => names[i] !== null), over = full.filter((i) => own[i] !== null);
+  if (over.length && await ask(`This replaces in this page: ${over.map((i) => `${i} "${own[i]}"`).join(', ')}. Go on?`, [], ['Replace']) !== 'Replace') { note(''); return; }
+  for (const i of full) await intoPage(await fm1.read(i, percent(`Loading "${names[i]}" from the FM-1 ...`)), i);
+  note(`${full.length} projects loaded from the FM-1, on the same places.`);
+}));
+$('savefm1').onclick = () => projectAction(() => withFm1(async (fm1) => {
+  const own = await here.names(), from = await ask('Which project of this page? It is sent as you last saved it with SAVE + PROJECT.', own, [], true);
+  if (from === null) { note(''); return; }
+  const { patterns } = await fm1.hello(), names = await fm1.names(), to = await ask(`Where on the FM-1 shall "${own[from]}" go?`, names);
+  if (to === null || !await sure(to, names[to], 'on the FM-1')) { note(''); return; }
+  const { files, left } = projectFor(await here.read(from), patterns);
+  await fm1.write(to, files, percent(`Saving "${own[from]}" to the FM-1 ...`));
+  const { used } = await fm1.hello();
+  note(`"${own[from]}" is project ${to} on the FM-1 now: open it there with LOAD + PROJECT. The FM-1's memory is ${used} % full.`
+    + (left ? ` It has room for ${patterns} patterns: ${left} of the patterns after that are not empty and stayed here.` : ''));
+}));
+
+const fit = () => { panel.style.transform = `scale(${$('fit').clientWidth / 1200})`; };
+addEventListener('resize', fit);
+fit();
+</script>
+</body>
+</html>

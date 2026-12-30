@@ -1,0 +1,33 @@
+# The build settings of the FM-1's firmware (fm1-base/tools/build.py device)
+name = "olxr2-boris-fm1"
+title = "OLXR2+boris"
+tagline = "The LXR-02 drum machine on the FM-1"
+description = "The drum machine firmware OLXR2+boris for the Erica Synths LXR-02, on the M-VAVE FM-1: the same sound, sequencer and menus. Unofficial."
+tags = ["drum-machine", "sequencer"]
+repo = "https://github.com/hardweizen/olxr2-boris-fm1"
+install = "https://github.com/hardweizen/olxr2-boris-fm1"
+screenshot = "screen.png"
+credits = "The LXR firmware is by Erica Synths, by way of OpenElixir-02."
+id_prefix = "FM-1_77"
+usb_manufacturer = "OLXR2+boris"
+usb_product = "OLXR2+boris FM-1"
+usb_serial = true
+usb_audio_in_channels = 8      # to the computer: the voices on 1 to 6, the main output on 7 and 8 ...
+msc = true                     # the files as a drive of the computer (config menu)
+usb_audio_out = true           # ... and a pair of channels from it
+words = "words.tsv"
+licence = "GPL-3.0-only"
+author = "OLXR2+boris contributors"
+# The audio interrupt runs the whole LXR on a stack of 7.9 KB. Measured with fm1-base's stack_check (needs an ir_pass that copies
+# its input): 3.9 KB at most, thanks to the static buffers of prepare.py
+ram_layout = "packed"          # the LXR needs its RAM in one piece
+ir_pass = "ram_code.py"         # the inner loops run from the RAM
+cpu2 = true                    # the second core calculates voices (voices.h) ...
+cpu2_fallback = true           # ... if it fails, the first one goes on alone
+cpu2_stack = 6144
+gen = ["prepare.py"]           # the LXR's sources, adapted: build/port
+o2 = ["libc.c", "platform.c", "flashdisk.c", "build/port/src/*.c", "build/port/lxr/Core/Src/*.c", "build/port/lxr/Core/Src/*/*.c", "build/port/lxr/Core/Src/*/*/*.c", "build/port/lxr/Core/Src/*/*/*/*.c", "build/port/lxr/Core/Src/*/*/*/*/*.c", "build/port/lxr/Middlewares/Third_Party/FatFs/src/*.c", "build/port/lxr/FATFS/App/*.c"]
+# off the audio path: small instead of fast
+os = ["flashdisk.c", "build/port/src/*.c", "build/port/lxr/Core/Src/menu/*.c", "build/port/lxr/Core/Src/Preset/*.c", "build/port/lxr/Core/Src/*.c", "build/port/lxr/Core/Src/IO/*.c", "build/port/lxr/Middlewares/Third_Party/FatFs/src/*.c", "build/port/lxr/FATFS/App/*.c"]
+o2_include = ["shim.h"]
+o2_cflags = ["-std=gnu11", "-Xclang", "-cl-single-precision-constant", "-ffast-math", "-w", "-fno-strict-aliasing", "-fno-common", "-DSTM32F765xx", "-DUSE_HAL_DRIVER", "-DCPU_METER=1", "-Idevice", "-Idevice/libc", "-Idevice/build/port/src", "-Idevice/build/port/lxr/Core/Inc", "-Ilxr/Drivers/CMSIS/Include", "-Ilxr/Drivers/CMSIS/Device/ST/STM32F7xx/Include", "-Ilxr/Drivers/STM32F7xx_HAL_Driver/Inc", "-Ilxr/Middlewares/JS/STM32_USB_Device_Library/Core/Inc", "-Ilxr/Middlewares/JS/STM32_USB_Device_Library/Class/CDC/Inc", "-Ilxr/USB_DEVICE_MIDI/Target", "-Ilxr/USB_DEVICE_MIDI/App", "-Idevice/build/port/lxr/FATFS/App", "-Idevice/build/port/lxr/FATFS/Target", "-Idevice/build/port/lxr/Middlewares/Third_Party/FatFs/src"]
