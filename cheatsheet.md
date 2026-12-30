@@ -1,4 +1,4 @@
-# Cheat sheet: OLXR2+boris for the FM-1 0.21
+# Cheat sheet: OLXR2+boris for the FM-1 0.21.1
 
 Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsheet.md). Here is where it is on the FM-1.
 
@@ -98,6 +98,7 @@ On the device, always on, 44.1 kHz, 16 bit. The FM-1 appears as an audio device 
 | MIDI out, channel | `as set on the LXR`: each voice on its `ch` (MIX, 2nd screen), needed for tracks with the engine `midi`. Or everything on one channel |
 | following a DAW's clock | CONFIG: `bpm` on MIDI clock, as on the LXR |
 | keys on the buttons | the small light labels: the computer's keys, as on your keyboard (German: Z in place of Y) |
+| names on the FM-1 picture | as on the device: its own prints on the keys, the LXR's names on the tape next to them. Hold the mouse over a button or knob to read what it does |
 | wavetables | five come with it, engine `wavetable`, `wav` 1-5: `01-VOWEL` u o a e i, `02-CRACK` crackle: record, scratched record, cable, sparks, `03-HSYNC` hard sync, `04-GLASS`, `05-DIRT`. `pos` moves through them. A folder `wavetable` on a card of your own replaces them |
 | Knobs | mouse wheel, or drag up and down |
 | SHIFT, LOAD, SAVE | a click holds them until the next button |

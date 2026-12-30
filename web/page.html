@@ -8,28 +8,23 @@ Copyright (c) 2017-2026 Richard Hull and contributors. See NOTICE.md in the repo
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OLXR2+boris</title>
 <style>
+/*FONTS*/
 * { box-sizing: border-box; }
 body { margin: 0; background: #f4f2ee; color: #222; font: 15px/1.5 "Segoe UI", "Helvetica Neue", "DejaVu Sans", sans-serif; }
 main { max-width: 1240px; margin: 0 auto; padding: 16px; }
 h1 { font-size: 20px; margin: 0; }
 header { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; margin-bottom: 12px; }
-#fit { position: relative; width: 100%; aspect-ratio: 1200 / 640; }
-#panel { position: absolute; left: 0; top: 0; width: 1200px; height: 640px; transform-origin: 0 0; border-radius: 24px; background: #3a3a3d;
+#fit { position: relative; width: 100%; aspect-ratio: 1200 / 705; }
+#panel { position: absolute; left: 0; top: 0; width: 1200px; height: 705px; transform-origin: 0 0; border-radius: 24px; background: #3a3a3d;
   user-select: none; -webkit-user-select: none; touch-action: none; color: #eee; }
 #panel > * { position: absolute; } #panel.off { background: #3a3a3d; }
-#bezel { left: 298px; top: 22px; width: 330px; height: 330px; border-radius: 22px; background: #111; }
-#screen { left: 318px; top: 42px; width: 290px; height: 290px; background: #000; }
 button.k { border: 0; padding: 0; border-radius: 8px; color: #eee; background: var(--c); font-family: inherit; font-size: 14px; line-height: 1.35; font-weight: bold;
   cursor: pointer; touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: visible; }
 button.k small { font-size: 10.5px; font-weight: normal; }
-button.key { border-radius: 20px; }
 button.k.lit { background: var(--l); color: #fff; box-shadow: 0 0 0 2px #fff6, 0 0 18px var(--l); }
 button.k.down { transform: translateY(2px); filter: brightness(1.15); }
 button.k.held { outline: 3px dashed #ffcf66; outline-offset: 3px; }
 button.k:focus-visible, .knob:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-.st { --c: #6d3a30; --l: #ff4a2e; } .v { --c: #34597d; --l: #3fa0ff; } .p { --c: #28614a; --l: #2fd48f; }
-.md { --c: #5f477a; --l: #b77dff; } .g { --c: #55555a; --l: #a9a9b4; }
-.play { --l: #35c759; } .rec { --l: #ff3b30; }
 .knob { width: 100px; text-align: center; font-size: 10.5px; cursor: ns-resize; }
 .knob i { display: block; width: 58px; height: 58px; margin: 4px auto; border-radius: 50%; background: #222; border: 2px solid #777; position: relative; }
 .knob i::after { content: ""; position: absolute; left: 25.5px; top: 3px; width: 3px; height: 14px; background: #ddd; }
@@ -38,6 +33,31 @@ button.k:focus-visible, .knob:focus-visible { outline: 3px solid #fff; outline-o
 #start button { width: 420px; height: 220px; border: 2px solid #777; border-radius: 18px; background: #000; color: #ff2a1c; font-family: inherit; font-size: 34px; line-height: 1.5; font-weight: bold; cursor: pointer; }
 #start button:hover, #start button:focus-visible { border-color: #ff2a1c; } #start small { display: block; font-size: 16px; font-weight: normal; color: #ddd; }
 #start button:disabled { opacity: .4; }
+/* the FM-1, after a photo */
+.fm1 #panel { border-radius: 58px; background: linear-gradient(170deg, #f3ead6, #e9dec6); color: #4c473d;
+  box-shadow: inset 0 0 0 1.5px #d6cab0, inset 0 3px 3px #fffaf0, inset 0 -5px 6px #cfc2a6; }
+.plate { border-radius: 20px; background: #1f2023; box-shadow: inset 0 2px 4px #000c, 0 1px 0 #fffaf0; } .plate.keys { border-radius: 38px; }
+.plate:nth-of-type(2) { border-radius: 34px; background: #121214; }
+.hole { border-radius: 50%; background: #050506; }
+.glow { background: radial-gradient(closest-side, #ff6a5a8c, #ff6a5a00); pointer-events: none; }
+#screen { left: 343px; top: 68px; width: 240px; height: 240px; background: #000; border-radius: 3px; }
+.tape { filter: drop-shadow(0 1px 1.5px #6b5f4680); pointer-events: none; } .tape div { position: absolute; inset: 0; background: linear-gradient(#fbf7ec, #f5efe0); }
+.tape span { position: absolute; top: 50%; transform: translate(-50%, -48%); font: 23px/1 Tape, sans-serif; color: #17171a; white-space: nowrap; }
+button.k.f { --l: #5fc3ff; border-radius: 9px; background: linear-gradient(#2d2e32, #26272a); box-shadow: 0 3px 4px #000b, inset 0 1px 0 #44464c; color: #7c8290;
+  font: 11.5px/1.25 Print, sans-serif; padding-top: 14px; }
+button.k.f.play { --l: #3fe08a; color: #4f8a6a; font-size: 11px; } button.k.f.rec { --l: #ff5a4a; color: #95524c; }
+.f hr { width: 40px; margin: 1px 0; border: 0; border-top: 1.5px solid; } button.k.f.low { padding: 0 20px 0 0; }
+button.k.f.lit { color: var(--l); background: linear-gradient(#2d2e32, #26272a); text-shadow: 0 0 9px var(--l); box-shadow: 0 3px 4px #000b, inset 0 1px 0 #44464c, 0 0 10px #5fc3ff40; }
+button.k.f.key { border-radius: 30px; justify-content: flex-start; padding-top: 14px; }
+.key i { width: 9px; height: 70px; border-radius: 5px; background: #3b3e46; flex: none; } .black i { height: 38px; margin-bottom: 7px; }
+.key.lit i { background: linear-gradient(#4db4ff, #c4ecff 50%, #4db4ff); box-shadow: 0 0 14px #3fa8ff; }
+.fm1 .knob { font: 13.5px/15px ui-monospace, "Cascadia Mono", Menlo, "DejaVu Sans Mono", monospace; } .fm1 .knob b { display: none; }
+.fm1 .knob i { width: 56px; height: 56px; margin: 7px auto; border: 0; background: repeating-conic-gradient(#0b0b0c 0 8deg, #3a3a3d 8deg 15deg);
+  filter: drop-shadow(2px 6px 4px #5d50389c); }
+.fm1 .knob i::after { left: 5px; top: 5px; width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle, #2f2f32 60%, #242427); }
+.fm1 .knob.master i { background: #1a1a1c; } .fm1 .knob.master i::after { background: linear-gradient(#f4f2ee, #f4f2ee) 50% 0 / 5px 15px no-repeat, radial-gradient(circle, #2f2f32 60%, #242427); }
+.fm1 .cap { font-family: "Segoe UI", "Helvetica Neue", "DejaVu Sans", sans-serif; right: 50%; top: 5px; transform: translateX(50%); background: #d9d2c21f; color: #d9d2c2; } .fm1 .low .cap { right: 6px; top: 14px; transform: none; }
+.fm1 .key .cap { top: auto; bottom: 9px; } .fm1 .hint { color: #4c473d; } .fm1 .hint .cap { transform: none; background: #4c473d; color: #f3ead6; }
 /* the LXR-02, its picture simplified: black, light round buttons, the names below them */
 .lxr #fit { aspect-ratio: 1200 / 620; } .lxr #panel { height: 620px; border-radius: 10px; background: linear-gradient(#26262a, #141416 6%); }
 #lcdframe { left: 56px; top: 74px; width: 440px; height: 116px; border-radius: 6px; background: #000; border: 1px solid #55555c; }
@@ -62,8 +82,6 @@ summary { cursor: pointer; font-weight: bold; }
 table { border-collapse: collapse; } td { padding: 2px 16px 2px 0; vertical-align: top; }
 .cap { position: absolute; right: 3px; top: 3px; padding: 0 4px; min-width: 15px; border-radius: 4px; background: #f4f2eed9; color: #222; font-size: 10.5px;
   line-height: 14px; font-weight: bold; text-align: center; white-space: nowrap; }
-.k:not(.key):has(.cap) { padding-top: 12px; } #panel .k.low { padding: 0 24px 0 0; } .low .cap { top: 17px; right: 8px; }
-.key .cap { right: auto; top: 8px; left: 50%; transform: translateX(-50%); font-size: 13px; line-height: 18px; min-width: 20px; }
 .hint { font-size: 12px; color: #ddd; } .hint .cap { position: static; display: inline-block; margin-right: 3px; }
 #midi { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: center; border: 1px solid #c9c5bd; border-radius: 10px; background: #fff; padding: 10px 16px; margin: 0 0 14px; }
 #midi b { margin-right: 6px; } #midi select, #midi button { font: inherit; padding: 3px 8px; max-width: 280px; } #midi label { margin-right: 8px; }
@@ -169,23 +187,60 @@ const FUNCTIONS = { 8: 'KIT', 9: 'MORPH', 10: 'SONG', 11: 'PROJECT', 12: 'CONFIG
 const LOAD = KEY0 + 17, SAVE = 5, PUSH = KEY0 + 25, COPY = 13, STICKY = [OCT_DOWN, LOAD, SAVE], BAR_DOWN = KEY0 + 20, BAR_UP = KEY0 + 22, SELECT = 0, SELECTED = 7;
 const LXR_OSC = KEY0 + 27, LXR_CLICK = KEY0 + 28;
 let kind = '';	// fm1 or lxr, chosen on the start screen
+// drawn after a photo of a real FM-1: what is printed on it, and the tape with the LXR's names
 function fm1Panel() {
-panel.insertAdjacentHTML('beforeend', '<div id="bezel"></div><canvas id="screen" width="240" height="240" role="img" aria-label="Display"></canvas>');
-[['OSC', 'FX', 'p'], ['AEG', 'SEL', 'p'], ['MOD', 'ENV', 'p'], ['FM', 'LFO', 'p'], ['FILTER', 'EDIT', 'p'], ['SAVE', 'GLO', 'md'],
- ['VOICE', 'HOME', 'md'], ['PERF', 'SAVE', 'md'], ['LFO', 'ARP', 'p'], ['MIX', 'SEQ', 'p'], ['PLAY', '', 'g play'], ['REC', '', 'g rec']]
-  .forEach(([l, s, c], i) => add(i, 675 + i % 6 * 84, i < 6 ? 180 : 252, 76, 60, l, s, c));
-add(12, 25, 305, 95, 48, 'SHIFT', 'OCT-', 'g');
-add(13, 138, 305, 95, 48, 'COPY', 'OCT+', 'g');
-[[1, 'voice 1'], [3, 'voice 2'], [5, 'voice 3'], [8, 'voice 4'], [10, 'voice 5'], [13, 'voice 6'], [15, 'voice 7'], [17, 'LOAD'],
- [20, 'BAR -'], [22, 'BAR +'], [25, 'PUSH']].forEach(([key, l]) => {
-  const x = 20 + (WHITE.indexOf(key - 1) + 0.5) * KW + 5, voice = l.startsWith('voice');
-  add(KEY0 + key, x, 380, KW - 10, 100, voice ? l.slice(6) : l, voice ? 'voice' : { LOAD: 'mode', PUSH: 'encoder' }[l] || '',
-    'key ' + (voice ? 'v' : l.startsWith('BAR') ? 'g' : 'md'));
-});
-WHITE.forEach((key, i) => add(KEY0 + key, 20 + i * KW + 4, 498, KW - 8, 122, String(i + 1), FUNCTIONS[i + 1] || '', 'key st'));
-for (const [name, x, y, use, id] of [['MASTER', 70, 40, 'volume', -1], ['SELECT', 190, 40, 'LXR encoder', 0], ['PRESETS', 70, 175, 'selected value', 2],
-  ['ALGORITHM', 190, 175, 'voice 1-7', 1], ['KNOB 1', 770, 40, 'row 1', 3], ['KNOB 2', 885, 40, 'row 2', 4], ['KNOB 3', 1000, 40, 'row 3', 5],
-  ['KNOB 4', 1115, 40, 'row 4', 6]]) knob(name, x, y, use, id);
+  const box = (cls, x, y, w, h) => {
+    const e = document.createElement('div');
+    e.className = cls;
+    e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+    panel.append(e);
+    return e;
+  };
+  // words: text and the middle of it on the panel; cut: the edges, as the scissors left them
+  const tape = (x, y, w, h, turn, cut, words) => {
+    const e = box('tape', x, y, w, h), strip = document.createElement('div');
+    e.style.transform = `rotate(${turn}deg)`;
+    strip.style.clipPath = `polygon(${cut})`;
+    for (const [text, middle] of words) {
+      const s = document.createElement('span');
+      s.textContent = text;
+      s.style.left = middle - x + 'px';
+      strip.append(s);
+    }
+    e.append(strip);
+  };
+  const button = (id, x, y, w, h, print, use, cls) => {
+    const e = add(id, x, y, w, h, '', '', cls);
+    e.innerHTML = print;
+    e.title = use;
+    e.setAttribute('aria-label', use);
+  };
+  box('glow', 193, -14, 100, 76);
+  box('plate', 323, 50, 280, 276);
+  panel.insertAdjacentHTML('beforeend', '<canvas id="screen" width="240" height="240" role="img" aria-label="Display"></canvas>');
+  box('plate', 80, 290, 192, 58);
+  box('plate', 649, 194, 466, 164);
+  box('plate keys', 48, 394, 1108, 262);
+  for (const [x, y] of [[882, 276], [338, 526], [540, 527], [809, 528], [1009, 529]]) box('hole', x, y, 7, 7);
+  [['FX', 'OSC and CLICK'], ['SEL', 'AEG'], ['ENV', 'MOD'], ['LFO', 'FM'], ['EDIT', 'FILTER'], ['GLO', 'SAVE'], ['HOME', 'VOICE'], ['SAVE', 'PERF'],
+   ['ARP', 'LFO'], ['SEQ', 'MIX'], ['PLAY<hr>STOP', 'PLAY', 'play'], ['REC', 'REC', 'rec']].forEach(([print, use, cls], i) =>
+    button(i, 670 + i % 6 * 73.4, i < 6 ? 207 : 281, 60, 62, print, use, 'f ' + (cls || '')));
+  button(OCT_DOWN, 92, 298, 78, 42, 'OCT-', 'SHIFT', 'f low');
+  button(COPY, 182, 298, 78, 42, 'OCT+', 'COPY', 'f low');
+  const middle = (white) => 93 + white * 67.95;
+  [[1, 'OP1'], [3, 'OP2'], [5, 'OP3'], [8, 'OP4'], [10, 'OP5'], [13, 'OP6'], [15, 'PIT'], [17, 'GLO', 'LOAD'], [20, 'MONO', 'BAR -'], [22, 'POLY', 'BAR +'],
+   [25, '', 'PUSH (encoder)']].forEach(([key, print, use], i) => button(KEY0 + key, middle(WHITE.indexOf(key - 1) + 0.56) - 29, 411, 58, 112, '<i></i>' + print,
+    use || 'voice ' + (i + 1), 'f key black' + (use ? '' : ' v')));
+  WHITE.forEach((key, i) => button(KEY0 + key, middle(i) - 30, 530, 60, 118, '<i></i>', `step ${i + 1}` + (FUNCTIONS[i + 1] ? ', ' + FUNCTIONS[i + 1] : ''), 'f key'));
+  for (const [name, x, y, use, id] of [['MASTER', 122, 54, 'volume', -1], ['SELECT', 243, 54, 'LXR encoder', 0], ['PRESETS', 122, 176, 'the selected value', 2],
+    ['ALGORITHM', 243, 176, 'voice 1-7', 1], ['KNOB1', 690, 54, 'row 1', 3], ['KNOB2', 820, 54, 'row 2', 4], ['KNOB3', 950, 54, 'row 3', 5],
+    ['KNOB4', 1080, 54, 'row 4', 6]]) knob(name, x, y, use, id).title = use;
+  const column = (i) => 700 + i * 73.4;
+  tape(652, 158, 446, 33, 0.25, '1.2% 4%, 34% 0, 99.6% 6%, 100% 97%, 47% 100%, 0 95%', ['OSC', 'AEG', 'MOD', 'FM', 'FLT', 'SAV'].map((t, i) => [t, column(i)]));
+  tape(652, 361, 308, 31, -0.3, '0 5%, 99.4% 0, 100% 96%, 52% 100%, 0.8% 97%', ['VOI', 'PER', 'LFO', 'MIX'].map((t, i) => [t, column(i)]));
+  tape(97, 350, 168, 35, 0.6, '0.6% 0, 100% 5%, 98.6% 100%, 0 94%', [['SHF', 133], ['CPY', 221]]);
+  tape(531, 660, 622, 34, 0.15, '1.6% 0, 60% 4%, 100% 1%, 99.5% 98%, 30% 100%, 0 93%',
+    ['KIT', 'MOR', 'SON', 'PRO', 'CON', 'REL', 'LST', 'FX', 'PAT'].map((t, i) => [t, middle(7 + i)]));
 }
 
 // The LXR-02's panel. The buttons are larger than on the original, the computer's keys are on them
@@ -289,7 +344,7 @@ for (const b of all()) {
 let volume = 0.8;
 function knob(name, x, y, use, id) {
   const e = document.createElement('div');
-  e.className = 'knob';
+  e.className = id < 0 ? 'knob master' : 'knob';
   e.style.cssText = `left:${x - 50}px;top:${y - 15}px`;
   e.innerHTML = `${name}<i></i><b>${use}</b>`;
   panel.append(e);
@@ -439,10 +494,8 @@ async function showKeys() {
     hint(160, 312, ['↑', '↓'], 'turn the selected knob');
     return;
   }
-  buttons[OCT_DOWN].e.classList.add('low');
-  buttons[COPY].e.classList.add('low');
-  hint(161, 136, ['←', '→'], '');
-  hint(850, 142, ['↑', '↓'], 'turn the selected row');
+  hint(277, 86, ['←', '→'], '');
+  hint(800, 136, ['↑', '↓'], 'turn the selected row');
 }
 
 // ---------------------------------------------------------------- MIDI

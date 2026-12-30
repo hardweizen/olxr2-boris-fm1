@@ -41,3 +41,9 @@ SOFTWARE.
 
 The letters in `web/tape.svg` are outlines from the font Gochi Hand, Copyright (c) 2011, Juan Pablo del Peral
 (juandelperal@htfonts.com), with Reserved Font Names "Gochi" and "Gochi Hand", SIL Open Font License 1.1.
+
+## Letters of the FM-1 picture
+
+`web/fonts.css` holds a few letters of two fonts, both SIL Open Font License 1.1 (https://openfontlicense.org): Poppins, Copyright 2020
+The Poppins Project Authors (https://github.com/itfoundry/Poppins), and, under the name "Print", letters of a font by Brian J.
+Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), Copyright (c) 2012, with Reserved Font Names "Audiowide".
