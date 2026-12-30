@@ -12,6 +12,7 @@ without any warranty.
 |---|---|
 | `lxr/` (submodule), the LXR firmware OLXR2+boris | GPL-3.0-only with additional terms and third-party parts, see its `NOTICE.md` |
 | `fm1-base/` (submodule), hardware layer of the FM-1 | MPL-2.0 and others, see its `LICENSING.md` |
+| start-up files in the installer and rescue file (`uboot.boot`, `cfg_tool.bin`, `eq_cfg_hw.bin`), from JieLi's AC79 SDK, Copyright (c) Zhuhai Jieli Technology Co., Ltd.; not in this repository, taken from the SDK when building | Apache-2.0, see [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt) and fm1-base's `LICENSING.md` |
 | `src/font.h`, display font from [luma.core](https://github.com/rm-hull/luma.core) | MIT, below |
 
 The MIT License (MIT)
@@ -36,6 +37,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## The FM-1's hardware layer
+
+fm1-base is by Charles Vestal and others and contains felucca-bsp by Leo Kuroshita (Hügelton Instruments), from the firmware
+[Felucca](https://github.com/hugelton/Felucca). The installer page and the rescue tool come from there too. Who wrote what: fm1-base's
+`LICENSING.md` and `CREDITS.md`.
 
 ## Handwriting on the tape
 

@@ -1,4 +1,4 @@
-# Cheat sheet: OLXR2+boris for the FM-1 0.21.2
+# Cheat sheet: OLXR2+boris for the FM-1 0.22b
 
 Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsheet.md). Here is where it is on the FM-1.
 
@@ -38,7 +38,7 @@ Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsh
 - At the start: name and version, until the first button or for one and a half seconds.
 - PUSH shows a setting with its full name, value and unit in four rows.
 
-## On the device (test version)
+## On the device
 
 - **SHIFT + PROJECT**: what costs how much, on three pages; the fourth press leaves them. 1: both processor cores, each voice, the effects together
   (the highest of the last second), and how many blocks came too late since switching on. 2: the most that each engine has cost for one voice.
