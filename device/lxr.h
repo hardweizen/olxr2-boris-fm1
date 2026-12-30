@@ -13,16 +13,23 @@ void lxr_init(uint32_t seed);
 /* audio interrupt: the whole LXR (sequencer, menu, sound) for n frames, n a multiple of 64 */
 void lxr_render(int32_t* lr, uint32_t n, uint32_t gain_q12);
 void lxr_midiIn(uint32_t status, uint32_t data1, uint32_t data2);
-/* main loop: what the player does; the LXR gets it with the next block. FM1_... of src/fm1.h */
+/* main loop: what the player does. FM1_... of src/fm1.h */
 void lxr_button(uint8_t button, uint8_t isPressed);
 void lxr_encoder(uint8_t encoder, int8_t steps);
+/* main loop: gives that to the LXR, and saves what has changed. It may take seconds (a project) and calls app_pump() */
+void lxr_events(void);
+void lxr_save(void);
+/* 1: the sequencer runs */
+int lxr_isPlaying(void);
+/* how often the audio interrupt has run */
+extern volatile uint32_t lxr_renderCount;
 /* bit n: button or key n of enum Fm1Button is lit */
 uint64_t lxr_lights(void);
 /* 1: there is a new picture. Draw it with fm1_screenDraw(), then call lxr_screenDone() */
 int lxr_screenIsNew(void);
 void lxr_screenDone(void);
-/* the processor load, and how often the sound was late since the start (the "u" of the CPU meter) */
-void lxr_setLoad(uint32_t percent, uint32_t numUnderruns);
+/* once a second: how often the sound was late since the start */
+void lxr_setLoad(uint32_t numUnderruns);
 /* config menu: display, buttons << 8, both 1..16. Set it before the audio starts */
 uint32_t lxr_brightness(void);
 void lxr_setBrightness(uint8_t display, uint8_t buttons);
@@ -30,6 +37,9 @@ void lxr_setBrightness(uint8_t display, uint8_t buttons);
 void lxr_addLoad(uint32_t ticks);
 
 /* given by app.c */
+uint32_t app_lock(void);			/* keeps the audio interrupt out */
+void app_unlock(uint32_t was);
+void app_pump(void);				/* while the LXR is busy in the main loop: display, watchdog */
 uint32_t app_ticks24(void);			/* 24 MHz */
 uint32_t app_core(void);			/* 0 or 1: the core that runs the caller */
 /* the second core: hands it job(arg), 0: it takes none. Then waits for it, 0: it has not done it */

@@ -1,9 +1,10 @@
 /*
  * The LXR's hardware on the FM-1: takes the place of its main.c, interrupts and drivers, like web/platform.c in the
- * browser. The whole LXR runs in the FM-1's audio interrupt, one block of 64 frames after the other, so that menu,
- * sequencer and sound never interrupt each other, as on the LXR. The main loop only reads the panel and draws.
+ * browser. Sequencer and sound run in the FM-1's audio interrupt, one block of 64 frames after the other. Buttons and knobs
+ * are handled in the main loop with that interrupt kept out, so that they never interrupt each other, as on the LXR.
  *
- * No card in this version: the LXR finds none, and starts with an empty project.
+ * The card is a disk in the flash (flashdisk.c). Each access lets the interrupt in: it then plays on without the menu, or is
+ * silent, just as the LXR's own interrupt during card access.
  *
  * Copyright (C) 2026 OLXR2+boris contributors
  * SPDX-License-Identifier: GPL-3.0-only
@@ -31,6 +32,9 @@
 #include "IO/adcPots.h"
 #include "fm1.h"
 #include "lxr.h"
+#include "flashdisk.h"
+#include <stdio.h>
+#include <string.h>
 
 #define SAMPLE_RATE		44100
 #define TICKS_PER_SECOND	4000		//systick_ticks: TIM14 of the LXR
@@ -62,10 +66,7 @@ DWT_Type* fm1_dwt(void)
 	return &dwt;
 }
 uint32_t HAL_GetTick(void)			{ return systick_ticks / (TICKS_PER_SECOND / 1000); }
-void HAL_Delay(uint32_t ms)			{ (void)ms; }	//waits only show messages
 uint32_t HAL_RCC_GetHCLKFreq(void)	{ return SystemCoreClock; }
-HAL_StatusTypeDef HAL_TIM_Base_Start_IT(TIM_HandleTypeDef* t)	{ (void)t; return HAL_ERROR; }
-HAL_StatusTypeDef HAL_TIM_Base_Stop_IT(TIM_HandleTypeDef* t)	{ (void)t; return HAL_OK; }
 static uint32_t rng_state;
 HAL_StatusTypeDef HAL_RNG_GenerateRandomNumber(RNG_HandleTypeDef* r, uint32_t* value)
 {
@@ -95,13 +96,206 @@ uint8_t encode_readButton(void)
 }
 int8_t encode_read4(void)	{ return 0; }
 
-//----------------------------------------------------------------------- no card
-uint8_t BSP_SD_IsDetected(void)	{ return SD_NOT_PRESENT; }
-static DSTATUS no_status(BYTE lun)	{ (void)lun; return STA_NOINIT | STA_NODISK; }
-static DRESULT no_read(BYTE lun, BYTE* data, DWORD sector, UINT num)	{ (void)lun; (void)data; (void)sector; (void)num; return RES_NOTRDY; }
-static DRESULT no_write(BYTE lun, const BYTE* data, DWORD sector, UINT num)	{ (void)lun; (void)data; (void)sector; (void)num; return RES_NOTRDY; }
-static DRESULT no_ioctl(BYTE lun, BYTE command, void* data)	{ (void)lun; (void)command; (void)data; return RES_NOTRDY; }
-const Diskio_drvTypeDef SD_Driver = { no_status, no_status, no_read, no_write, no_ioctl };
+//----------------------------------------------------------------------- the main loop and the audio interrupt
+/** what the interrupt does: everything; sequencer and sound, while the main loop waits for the flash; or nothing */
+enum { AUDIO_ALL, AUDIO_BACKGROUND, AUDIO_SILENT };
+static volatile uint8_t audioMode;
+static volatile uint8_t isRendering;
+static uint8_t isBackground;		//the LXR has started its audio interrupt
+static uint8_t isBusy;				//the main loop works in the LXR
+static uint32_t busyLock;
+volatile uint32_t lxr_renderCount;
+
+HAL_StatusTypeDef HAL_TIM_Base_Start_IT(TIM_HandleTypeDef* t)
+{
+	(void)t;
+	if(isBackground)
+		return HAL_ERROR;
+	isBackground = 1;
+	return HAL_OK;
+}
+HAL_StatusTypeDef HAL_TIM_Base_Stop_IT(TIM_HandleTypeDef* t)	{ (void)t; isBackground = 0; return HAL_OK; }
+
+static void busy_begin(void)
+{
+	busyLock = app_lock();
+	isBackground = 0;
+	isBusy = 1;
+}
+static void card_recover(void);
+static uint8_t card_hasFailed;		//something couldn't be written
+static void busy_end(void)
+{
+	if(card_hasFailed)
+		card_recover();
+	isBusy = 0;
+	audioMode = AUDIO_ALL;
+	app_unlock(busyLock);
+}
+//around everything that takes long: the interrupt may run. (Before the start of the sound there is none)
+static void wait_begin(void)
+{
+	if(!isBusy)
+		return;
+	audioMode = isBackground ? AUDIO_BACKGROUND : AUDIO_SILENT;
+	app_unlock(busyLock);
+}
+static void wait_end(void)
+{
+	if(!isBusy)
+		return;
+	app_pump();
+	busyLock = app_lock();
+}
+
+void HAL_Delay(uint32_t ms)
+{
+	if(!isBusy || isRendering)
+		return;
+	wait_begin();
+	for(const uint32_t start = app_ticks24();app_ticks24() - start < ms * 24000u;)
+		app_pump();
+	wait_end();
+}
+
+//----------------------------------------------------------------------- card
+uint8_t BSP_SD_IsDetected(void)	{ return SD_PRESENT; }
+static DSTATUS disk_ready(BYTE lun)	{ (void)lun; return 0; }
+static DRESULT disk_readFlash(BYTE lun, BYTE* data, DWORD sector, UINT num)
+{
+	(void)lun;
+	if(isRendering || !flashdisk_flash(0))
+		return RES_NOTRDY;
+	int ok = 1;
+	wait_begin();
+	for(;ok && num--;sector++, data += FLASHDISK_SECTOR)
+		ok = flashdisk_read(sector, data);
+	wait_end();
+	return ok ? RES_OK : RES_ERROR;
+}
+static DRESULT disk_writeFlash(BYTE lun, const BYTE* data, DWORD sector, UINT num)
+{
+	(void)lun;
+	if(isRendering || !flashdisk_flash(0))
+		return RES_NOTRDY;
+	int ok = 1;
+	wait_begin();
+	for(;ok && num--;sector++, data += FLASHDISK_SECTOR)
+		ok = flashdisk_write(sector, data);
+	wait_end();
+	if(!ok)
+		card_hasFailed = 1;
+	return ok ? RES_OK : RES_ERROR;
+}
+static DRESULT disk_control(BYTE lun, BYTE command, void* data)
+{
+	(void)lun;
+	if(command == GET_SECTOR_COUNT)
+		*(DWORD*)data = FLASHDISK_SECTORS;
+	else if(command == GET_SECTOR_SIZE)
+		*(WORD*)data = FLASHDISK_SECTOR;
+	else if(command == GET_BLOCK_SIZE)
+		*(DWORD*)data = 1;
+	else if(command == CTRL_TRIM && !isRendering)
+		for(DWORD sector=((DWORD*)data)[0];sector<=((DWORD*)data)[1];sector++)
+			flashdisk_forget(sector);
+	return RES_OK;
+}
+const Diskio_drvTypeDef SD_Driver = { disk_ready, disk_ready, disk_readFlash, disk_writeFlash, disk_control };
+
+static FRESULT mount(void)
+{
+	MX_FATFS_ReInit();
+	return f_mount((FATFS*)&SDFatFS, (TCHAR const*)SDPath, 1);
+}
+//FatFs keeps a sector that can't be written and refuses everything from then on. So start it again, and remove what was
+//written of a project before the disk was full
+//the flash doesn't remember which sectors were deleted: their old content would take up space again after a start
+static void card_forgetFree(void)
+{
+	const FATFS* const fs = (const FATFS*)&SDFatFS;
+	static uint8_t fat[2 * FLASHDISK_SECTOR];
+	uint32_t loaded = 0xFFFFFFFF;
+	if(fs->fs_type != FS_FAT12)
+		return;
+	for(uint32_t cluster=2;cluster<fs->n_fatent;cluster++)
+	{
+		const uint32_t at = cluster + cluster / 2, first = at / FLASHDISK_SECTOR;
+		if(first != loaded && (!flashdisk_read(fs->fatbase + first, fat) || !flashdisk_read(fs->fatbase + first + 1, &fat[FLASHDISK_SECTOR])))
+			return;
+		loaded = first;
+		const uint8_t* const entry = &fat[at % FLASHDISK_SECTOR];
+		const uint32_t value = (uint32_t)entry[0] | (uint32_t)entry[1] << 8;
+		if((cluster & 1 ? value >> 4 : value & 0xFFF) != 0)
+			continue;
+		for(uint32_t i=0;i<fs->csize;i++)
+			flashdisk_forget(fs->database + (cluster - 2) * fs->csize + i);
+	}
+}
+FRESULT empty_directory(char* path);
+static void card_recover(void)
+{
+	card_hasFailed = 0;
+	if(mount() != FR_OK)
+		return;
+	for(uint8_t i=0;i<NUM_KIT_SLOTS;i++)
+	{
+		char path[64];		//(as empty_directory() wants it)
+		FILINFO info;
+		sprintf(path, "/proj%02d", i);
+		if(f_stat(path, &info) != FR_OK)
+			continue;		//(it can be the only copy)
+		strcat(path, "n");		//PROJ_NEW_SUFFIX of presetManager.c
+		if(f_stat(path, &info) == FR_OK && empty_directory(path) == FR_OK)
+			f_unlink(path);
+	}
+	preset_initTmpFolder();
+	card_hasFailed = 0;
+}
+//like the start of the LXR's main(). 0: there are files. Otherwise it goes on without them
+static FRESULT card_start(void)
+{
+	if(!flashdisk_flash(0))
+		return FR_NOT_READY;
+	flashdisk_open();
+	MX_FATFS_Init();
+	FRESULT res = mount();
+	if(res == FR_NO_FILESYSTEM)
+	{
+		BYTE work[FLASHDISK_SECTOR];
+		res = f_mkfs("", FM_FAT | FM_SFD, FLASHDISK_SECTOR, work, sizeof(work));
+		if(res == FR_OK)
+			res = mount();
+	}
+	if(res != FR_OK)
+		return res;
+	card_forgetFree();
+	FILINFO info;
+	if(f_stat("/proj00", &info) != FR_OK)
+	{
+		f_mkdir("/proj00");
+		f_chdir("/proj00");
+		preset_createProject(0);
+		preset_saveProject(0);
+	}
+	f_chdir("/proj00");
+	if(!preset_loadGlobals())
+	{
+		preset_loadDefaultGlobals();
+		menu_sendAllGlobals();
+	}
+	morphParameters = mainParameters[0];
+	for(uint8_t i=0;i<NUM_KIT_SLOTS;i++)
+		preset_loadProjectNames(i);
+	f_chdir("/proj00");
+	uint8_t project;
+	preset_loadLastUsedProjectNrFromSD(&project);
+	if(preset_loadProject(project, 0) == FR_OK)
+		menu_loadedPresetNr[CURRENT_PROJECT] = menu_selectedPresetNr[SAVE_TYPE_PROJECT] = project;
+	return FR_OK;
+}
+
+//the engine stream is not on the FM-1
 HAL_SD_CardStateTypeDef HAL_SD_GetCardState(SD_HandleTypeDef* h)	{ (void)h; return HAL_SD_CARD_ERROR; }
 HAL_StatusTypeDef HAL_SD_Abort(SD_HandleTypeDef* h)	{ (void)h; return HAL_OK; }
 HAL_StatusTypeDef HAL_SD_ReadBlocks_DMA(SD_HandleTypeDef* h, uint8_t* data, uint32_t block, uint32_t num)
@@ -136,10 +330,10 @@ uint8_t usbCard_isEjected(void)	{ return 1; }
 uint8_t usbCard_wasRemoved(void)	{ return 0; }
 uint8_t usbCard_wasActive(void)	{ return 0; }
 
-//----------------------------------------------------------------------- panel: from the main loop to the audio interrupt
+//----------------------------------------------------------------------- panel, in the main loop
 #define NUM_EVENTS 64		//a power of 2
-static volatile struct { uint8_t what; int8_t value; } events[NUM_EVENTS];
-static volatile uint32_t events_in, events_out;
+static struct { uint8_t what; int8_t value; } events[NUM_EVENTS];
+static uint32_t events_in, events_out, events_time;
 #define EVENT_ENCODER 0x80
 
 static void event_put(const uint8_t what, const int8_t value)
@@ -155,8 +349,6 @@ void lxr_encoder(uint8_t encoder, int8_t steps)		{ event_put(EVENT_ENCODER | enc
 
 static void event_take(void)
 {
-	if(events_out == events_in)
-		return;
 	const uint8_t what = events[events_out % NUM_EVENTS].what;
 	const int8_t value = events[events_out % NUM_EVENTS].value;
 	events_out++;
@@ -164,6 +356,39 @@ static void event_take(void)
 		fm1_encoder(what & 0x7F, value);
 	else
 		fm1_button(what, (uint8_t)value);
+}
+
+void lxr_events(void)
+{
+	if(isBusy)
+		return;
+	while(events_out != events_in)
+	{
+		busy_begin();
+		event_take();
+		busy_end();
+		events_time = systick_ticks;
+	}
+}
+
+static uint32_t sound_time;		//when something was heard last
+int lxr_isPlaying(void)	{ return seq_isRunning(); }
+void lxr_save(void)
+{
+	if(isBusy)
+		return;
+	const uint8_t isPlaying = seq_isRunning();
+	//the LXR's autosave. While the sequencer runs only as long as nothing has to be erased for it
+	if(!isPlaying || flashdisk_numErased() >= 6)
+	{
+		busy_begin();
+		preset_processTimer();
+		busy_end();
+	}
+	//erasing interrupts the sound: when it is silent
+	const uint32_t now = systick_ticks;
+	if(!isPlaying && now - sound_time > 2 * TICKS_PER_SECOND && now - events_time > 2 * TICKS_PER_SECOND && flashdisk_flash(0))
+		flashdisk_tidy();
 }
 
 static volatile uint32_t lights[2];
@@ -178,9 +403,8 @@ void lxr_addLoad(uint32_t ticks)
 	fm1_loadAdd(FM1_LOAD_CORE_1, ticks - voices_waitTicks / 4);
 	voices_waitTicks = 0;
 }
-void lxr_setLoad(uint32_t percent, uint32_t numUnderruns)
+void lxr_setLoad(uint32_t numUnderruns)
 {
-	fm1_shownLoad = (uint8_t)(percent < 1 ? 1 : percent > 255 ? 255 : percent);
 	error = (int)numUnderruns;
 	fm1_loadGaps = numUnderruns;
 	fm1_loadShow(fm1_menuLoadPage());
@@ -199,7 +423,7 @@ void lxr_init(uint32_t seed)
 	rng_state = seed | 1;
 	htim2.Instance = TIM2;
 	huart3.Instance = USART3;
-	hsd1.State = HAL_SD_STATE_RESET;
+	hsd1.State = HAL_SD_STATE_READY;
 	//cables in both sockets of stereo output 1: the FM-1 has one stereo output, everything plays there
 	switch_l1_GPIO_Port->IDR |= switch_l1_Pin;
 	switch_r1_GPIO_Port->IDR |= switch_r1_Pin;
@@ -208,20 +432,31 @@ void lxr_init(uint32_t seed)
 		adc_faderValues[i] = 1.f;
 
 	menu_init();
-	MX_FATFS_Init();
+	lxr_setBrightness(16, 15);
 	soundengine_init();
-	preset_createProject(0);
-	preset_loadDefaultGlobals();
-	menu_sendAllGlobals();
-	morphParameters = mainParameters[0];
+	const uint8_t hasFiles = card_start() == FR_OK;
+	if(!hasFiles)
+	{
+		preset_createProject(0);
+		preset_loadDefaultGlobals();
+		menu_sendAllGlobals();
+		morphParameters = mainParameters[0];
+	}
 	initMidiUart();
 	buttonHandler_init();
+	if(hasFiles)
+	{
+		preset_initTmpFolder();
+		loadTmpFolderFiles();
+		preset_LoadTmpKit();
+		preset_LoadTmpPat();
+	}
+	isBackground = 0;
 	led_updateSeqLeds();
 	preset_resetAllSaveTimers();
 #if CPU_METER
 	cpuMeter_resetPeaks();
 #endif
-	lxr_setBrightness(16, 15);
 	lcd_process_display_interrupt = 1;
 	menu_repaintAll();
 }
@@ -231,20 +466,36 @@ static void mainLoop(void)
 	if(mikado_process())
 		led_updateSeqLeds();
 	soundengine_process();
-	event_take();
 	buttonHandler_tick();
 	menu_parseEncoder(0, fm1_isPushed());
 	if(lcd_process_display_interrupt)
 		menu_uiTick();
 	led_tickHandler();
 	uart_processMidi();
-	//(no preset_processTimer(): there is nothing to save to)
+	//(preset_processTimer(): lxr_save())
+}
+
+//what the LXR's audio interrupt does
+static void backgroundLoop(void)
+{
+	seq_tick();
+	soundengine_calcNextSampleBlock();
+	uart_processMidi();
 }
 
 static void renderBlock(int32_t* lr, const uint32_t gain)
 {
 	static uint32_t ticks;
 	static uint8_t half;
+	const uint8_t mode = audioMode;
+	if(mode == AUDIO_SILENT)
+	{
+		for(ticks += OUTPUT_DMA_SIZE * TICKS_PER_SECOND;ticks >= SAMPLE_RATE;ticks -= SAMPLE_RATE)
+			systick_ticks++;
+		memset(lr, 0, OUTPUT_DMA_SIZE * 2 * sizeof(*lr));
+		return;
+	}
+	void (*const loop)(void) = mode == AUDIO_ALL ? mainLoop : backgroundLoop;
 	half ^= 1;
 	bCurrentSampleValid = half;
 #if CPU_METER
@@ -253,21 +504,28 @@ static void renderBlock(int32_t* lr, const uint32_t gain)
 	for(ticks += OUTPUT_DMA_SIZE * TICKS_PER_SECOND;ticks >= SAMPLE_RATE;ticks -= SAMPLE_RATE)
 	{
 		systick_ticks++;
-		if(lcd_process_display_interrupt)
+		if(lcd_process_display_interrupt && mode == AUDIO_ALL)
 			for(int i=0;i<4;i++)
 				menu_tick();
-		mainLoop();
+		loop();
 	}
 	while(bCurrentSampleValid != SAMPLE_VALID)
-		mainLoop();
+		loop();
 	const int16_t* const out = &dma_buffer2[half * OUTPUT_DMA_SIZE * 2];
 	//16 bit x gain 0..4096 -> 24 bit
+	uint32_t isHeard = 0;
 	for(int i=0;i<OUTPUT_DMA_SIZE*2;i++)
+	{
+		isHeard |= (uint32_t)(out[i] + 8) > 16u;
 		lr[i] = (out[i] * (int32_t)gain) >> 4;
+	}
+	if(isHeard)
+		sound_time = systick_ticks;
 }
 
 void lxr_render(int32_t* lr, uint32_t n, uint32_t gain_q12)
 {
+	isRendering = 1;
 	for(uint32_t i=0;i<n;i+=OUTPUT_DMA_SIZE)
 		renderBlock(&lr[2*i], gain_q12);
 
@@ -277,6 +535,9 @@ void lxr_render(int32_t* lr, uint32_t n, uint32_t gain_q12)
 			now[i >> 5] |= 1u << (i & 31);
 	lights[0] = now[0];
 	lights[1] = now[1];
+	fm1_brightness = activeParameters[PAR_FM1_DISPLAY];
 	if(!screen_isNew && fm1_screenTake())
 		screen_isNew = 1;
+	lxr_renderCount++;
+	isRendering = 0;
 }

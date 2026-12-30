@@ -55,7 +55,9 @@ CHANGES = {
                                   (r"\bTEXT_MENU_WRAP,TEXT_EMPTY,TEXT_EMPTY,", "TEXT_MENU_WRAP,TEXT_FM1_DISPLAY,TEXT_FM1_BUTTONS,", 1),
                                   (r"\bPAR_MENU_WRAP,PAR_NONE,PAR_NONE,", "PAR_MENU_WRAP,PAR_FM1_DISPLAY,PAR_FM1_BUTTONS,", 1)],
     # SHIFT + PROJECT: the three pages of src/fm1_load.c
-    "Core/Src/menu/menu.c": [(r"\(menu_cpuMeterShown \+ 1\) % 6", "(menu_cpuMeterShown + 1) % 4", 1),
+    "Core/Src/menu/menu.c": [(r'"SD Card error:"', '"Memory error:"', 3),
+                             (r'lcd_string\("Disk error!"\);', '{ extern uint32_t flashdisk_used(void); lcd_string(flashdisk_used() >= 98 ? "Memory is full!" : "Write error!"); }', 1),
+                             (r"\(menu_cpuMeterShown \+ 1\) % 6", "(menu_cpuMeterShown + 1) % 4", 1),
                              (r"(?m)^(\t\t\{SHORT_MENU_WRAP, CAT_GLOBAL, LONG_MENU_WRAP\},.*)$",
                               r"\1\n\t\t{SHORT_FM1_DISPLAY, CAT_GLOBAL, LONG_FM1_DISPLAY},\n\t\t{SHORT_FM1_BUTTONS, CAT_GLOBAL, LONG_FM1_BUTTONS},", 1),
                              (r"(?m)^(\t\t/\*PAR_MENU_WRAP\*/\tDTYPE_ON_OFF,.*)$", r"\1\n\t\tDTYPE_1B16,\n\t\tDTYPE_1B16,", 1)],
@@ -64,6 +66,13 @@ CHANGES = {
     "Core/Src/Soundengine/DSPAudio/Oscillator.c": [
         (r"\(uint32_t\)\((modBuffer\[i\]|modOsc->output)\*osc->fmMod\)", r"fm1_toUnsigned(\1*osc->fmMod)", 8),
         (r"return \(\(\(TABLESIZE\*f\)/REAL_FS\)\)\*1048576 ;", "return fm1_toUnsigned(((TABLESIZE*f)/REAL_FS)*1048576);", 1)],
+    # the files: in the flash (device/flashdisk.c). What FatFs deletes there makes room again
+    "FATFS/Target/ffconf.h": [(r"#define\t_USE_TRIM      0", "#define\t_USE_TRIM      1", 1)],
+    # the brightness belongs to the FM-1, not to a project
+    "Core/Src/Preset/presetManager.c": [
+        (r"(?m)^(\tmemcpy\(&activeParameters\[PAR_BEGINNING_OF_GLOBALS\],data,bytesRead\);)",
+         r"\tdata[PAR_FM1_DISPLAY - PAR_BEGINNING_OF_GLOBALS] = activeParameters[PAR_FM1_DISPLAY];\n"
+         r"\tdata[PAR_FM1_BUTTONS - PAR_BEGINNING_OF_GLOBALS] = activeParameters[PAR_FM1_BUTTONS];\n\1", 1)],
     # controller 0 (bank select) would write behind the array
     "Core/Src/Soundengine/MIDI/MidiParser.c": [(r"midiParser_originalCcValues\[paramNr\+1\] = value\.itg;", "midiParser_originalCcValues[msg.data1] = value.itg;", 1)],
     # parameters without a place in memory: reading address 0 is harmless only on the STM32
@@ -129,6 +138,7 @@ def waves():
 
 
 files["src/fm1_waves.c"] = waves()
+files["src/fm1_version.h"] = f'#define FM1_VERSION "{(ROOT / "VERSION").read_text().strip()}"\n'
 if '"WTB3"' not in files["lxr/Core/Src/Soundengine/SampleMemory.c"]:
     sys.exit("prepare: SampleMemory.c has another format, see waves()")
 for name, text in files.items():

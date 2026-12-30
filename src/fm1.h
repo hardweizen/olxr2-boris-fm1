@@ -21,7 +21,7 @@ enum Fm1Button
 	FM1_ALL_BUTTONS
 };
 enum Fm1Encoder { FM1_ENC_SELECT, FM1_ENC_ALGORITHM, FM1_ENC_PRESETS, FM1_ENC_KNOB_1, FM1_NUM_ENCODERS = FM1_ENC_KNOB_1 + 4,
-	//not on the panel, for a computer's arrow keys: the knob of the selected row
+	//not on the panel, for a computer's arrow keys: the same as PRESETS
 	FM1_ENC_SELECTED = FM1_NUM_ENCODERS
 };
 
@@ -40,6 +40,10 @@ uint8_t fm1_screenUpdate(void);
 /** the same in two steps: takes over the LXR's text, returns 1 if it is new; draws the text taken last */
 uint8_t fm1_screenTake(void);
 void fm1_screenDraw(void);
+/** brightness of the text, 1..16. The display's light stays full */
+extern uint8_t fm1_brightness;
+/** the picture at the start: name and version */
+void fm1_screenSplash(const char* version);
 /** given by the platform: a filled rectangle, colour as RGB565 */
 void fm1_fill(int x, int y, int w, int h, uint16_t colour);
 
@@ -54,11 +58,10 @@ enum Fm1Layout { FM1_LAYOUT_WAIT, FM1_LAYOUT_COLUMNS, FM1_LAYOUT_EDIT, FM1_LAYOU
 uint8_t fm1_menuLayout(void);
 /** the thin line on top, 20 characters */
 void fm1_menuHeader(char* line);
-/** test versions for the device: the processor load in percent, shown instead of the tempo. 0: the tempo */
-extern uint8_t fm1_shownLoad;
+/** on the device: the load of both cores in percent, shown instead of the tempo. The first one is 0: the tempo */
+extern uint8_t fm1_shownCores[2];
 /** the LXR's button for OSC: SELECT1, or SELECT5 for its last screen, CLICK */
 uint8_t fm1_menuOscButton(void);
-uint8_t fm1_menuIsKitList(void);
 /** 0..3: the knob of the selected setting. NO_KNOB: a list, or a setting opened with PUSH; there the encoder changes it */
 #define FM1_NO_KNOB 0xFF
 uint8_t fm1_menuSelectedKnob(void);

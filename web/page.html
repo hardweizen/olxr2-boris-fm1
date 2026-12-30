@@ -160,7 +160,7 @@ add(13, 138, 305, 95, 48, 'COPY', 'OCT+', 'g');
     'key ' + (voice ? 'v' : l.startsWith('BAR') ? 'g' : 'md'));
 });
 WHITE.forEach((key, i) => add(KEY0 + key, 20 + i * KW + 4, 498, KW - 8, 122, String(i + 1), FUNCTIONS[i + 1] || '', 'key st'));
-for (const [name, x, y, use, id] of [['MASTER', 70, 40, 'volume', -1], ['SELECT', 190, 40, 'LXR encoder', 0], ['PRESETS', 70, 175, 'choose kit', 2],
+for (const [name, x, y, use, id] of [['MASTER', 70, 40, 'volume', -1], ['SELECT', 190, 40, 'LXR encoder', 0], ['PRESETS', 70, 175, 'selected value', 2],
   ['ALGORITHM', 190, 175, 'voice 1-7', 1], ['KNOB 1', 770, 40, 'row 1', 3], ['KNOB 2', 885, 40, 'row 2', 4], ['KNOB 3', 1000, 40, 'row 3', 5],
   ['KNOB 4', 1115, 40, 'row 4', 6]]) knob(name, x, y, use, id);
 }

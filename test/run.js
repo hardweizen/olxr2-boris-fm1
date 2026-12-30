@@ -50,12 +50,9 @@ const tests = {
     assert.match(seen[2], /vol/i);
     assert.equal(m.x.light(B.OSC), 1);
   },
-  'LOAD + 8 and PRESETS open the kit list, SAVE + 8 saves'() {
+  'LOAD + 8 opens the kit list, PRESETS turns through it, SAVE + 8 saves'() {
     let m = machine();
     m.with(B.LOAD, step(8));
-    assert.match(m.top(), /^Load: ?Kit/);
-    m = machine();
-    m.turn(PRESETS, 1);
     assert.match(m.top(), /^Load: ?Kit/);
     const before = m.bottom();
     m.turn(PRESETS, 1);
@@ -63,6 +60,14 @@ const tests = {
     m = machine();
     m.with(B.SAVE, step(8));
     assert.match(m.top(), /^Save: ?Kit/);
+  },
+  'PRESETS turns the selected value'() {
+    const m = machine();
+    m.turn(SELECT, 1);
+    const before = m.bottom();
+    m.turn(PRESETS, 1);
+    assert.equal(m.bottom().slice(0, 4), before.slice(0, 4));
+    assert.notEqual(m.bottom().slice(4, 8), before.slice(4, 8));
   },
   'ALGORITHM chooses the voice, on PERF it leaves the mutes alone'() {
     const m = machine();

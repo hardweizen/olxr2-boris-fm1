@@ -6,19 +6,30 @@
  */
 #include "fm1.h"
 #include "font.h"
+#include <stdio.h>
 #include <string.h>
 
-//The dots of the LXR's display, but bright: the backlight is always full, and a pure red lets through only a fifth of it
-#define RED		0xFB2A		//#ff6552
-#define RED_GAP	0xC9C5		//#cb3829, between the dots of large characters
+#define WHITE	0xFFFF
+#define RED		0xF943		//#ff2a1c, the LXR's display: only for the start
 #define LINE_TOP	35
 #define LINE_HEIGHT	53
 #define MAX_SCALE	5
 #define ARROW_UP	0xC5
 #define ARROW_DOWN	0xC6
 
-static void screen_text(const char* text, const int len, int x, const int y, const int scale, const uint16_t colour)
+uint8_t fm1_brightness = 16;
+
+//a colour with share / 256 of its light
+static uint16_t screen_shade(const uint16_t colour, const uint32_t share)
 {
+	return (uint16_t)(((colour >> 11) * share >> 8) << 11 | ((colour >> 5 & 63) * share >> 8) << 5 | (colour & 31) * share >> 8);
+}
+
+static void screen_text(const char* text, const int len, int x, const int y, const int scale, const uint16_t base)
+{
+	//1 is an eighth of 16: dark, but readable in a dark room. The gaps between the dots of large characters are darker
+	const uint32_t light = fm1_brightness >= 16 ? 256 : 32 + (uint32_t)(fm1_brightness ? fm1_brightness - 1 : 0) * 15;
+	const uint16_t colour = screen_shade(base, light), gap = screen_shade(base, light * 170 >> 8);
 	const int dot = scale > 2 ? scale - 1 : scale;
 	for(int i=0;i<len;i++, x += 6 * scale)
 	{
@@ -28,7 +39,7 @@ static void screen_text(const char* text, const int len, int x, const int y, con
 				if(glyph[column] >> row & 1)
 				{
 					if(dot != scale)
-						fm1_fill(x + column * scale, y + row * scale, scale, scale, RED_GAP);
+						fm1_fill(x + column * scale, y + row * scale, scale, scale, gap);
 					fm1_fill(x + column * scale, y + row * scale, dot, dot, colour);
 				}
 	}
@@ -44,9 +55,9 @@ static void screen_line(const char* text, int len, const int line, const int isR
 		len = FM1_SCREEN / (6 * scale);
 	const int x = isRight ? FM1_SCREEN + scale - 2 - len * 6 * scale : 3;
 	const int y = LINE_TOP + line * LINE_HEIGHT + (MAX_SCALE - scale) * 4;
-	screen_text(text, len, x, y, scale, RED);
+	screen_text(text, len, x, y, scale, WHITE);
 	if(cursor >= 0 && cursor < len)
-		fm1_fill(x + cursor * 6 * scale, y + 8 * scale, 5 * scale - 1, 3, RED);
+		fm1_fill(x + cursor * 6 * scale, y + 8 * scale, 5 * scale - 1, 3, screen_shade(WHITE, fm1_brightness >= 16 ? 256 : fm1_brightness * 16));
 }
 
 static int screen_trimmed(const char* text, int len)
@@ -63,7 +74,7 @@ static void screen_halves(const char* row, const int line, const int cursor)
 	if(len == 16 && ((uint8_t)row[15] == ARROW_UP || (uint8_t)row[15] == ARROW_DOWN))
 	{
 		//more above or below: at the edge
-		screen_text(&row[15], 1, FM1_SCREEN - 16, LINE_TOP + line * LINE_HEIGHT + 8, 3, RED);
+		screen_text(&row[15], 1, FM1_SCREEN - 16, LINE_TOP + line * LINE_HEIGHT + 8, 3, WHITE);
 		len = screen_trimmed(row, 15);
 	}
 	if(len <= 8)
@@ -129,7 +140,7 @@ static void screen_edit(const char* name, const char* value)
 	screen_line(&value[from], len - from, 2, 1, -1);
 }
 
-static struct ScreenText { char lcd[2][16], header[21], load[FM1_LOAD_ROWS][20]; uint8_t cursor, layout; } shown;
+static struct ScreenText { char lcd[2][16], header[21], load[FM1_LOAD_ROWS][20]; uint8_t cursor, layout, brightness; } shown;
 
 uint8_t fm1_screenTake(void)
 {
@@ -141,6 +152,7 @@ uint8_t fm1_screenTake(void)
 	fm1_menuHeader(now.header);
 	now.cursor = fm1_lcdCursor;
 	now.layout = layout;
+	now.brightness = fm1_brightness;
 	if(layout == FM1_LAYOUT_LOAD)
 	{
 		memcpy(now.load, fm1_loadText, sizeof(now.load));
@@ -156,7 +168,7 @@ uint8_t fm1_screenTake(void)
 void fm1_screenDraw(void)
 {
 	fm1_fill(0, 0, FM1_SCREEN, FM1_SCREEN, 0);
-	screen_text(shown.header, 20, 1, 5, 2, RED);
+	screen_text(shown.header, 20, 1, 5, 2, WHITE);
 	if(shown.layout == FM1_LAYOUT_COLUMNS)
 	{
 		for(int i=0;i<4;i++)
@@ -176,7 +188,7 @@ void fm1_screenDraw(void)
 	else if(shown.layout == FM1_LAYOUT_LOAD)
 	{
 		for(int i=0;i<FM1_LOAD_ROWS;i++)
-			screen_text(shown.load[i], 19, 1, 30 + i * 19, 2, RED);
+			screen_text(shown.load[i], 19, 1, 30 + i * 19, 2, WHITE);
 	}
 	else if(shown.layout == FM1_LAYOUT_EDIT)
 		screen_edit(shown.lcd[0], shown.lcd[1]);
@@ -186,6 +198,16 @@ void fm1_screenDraw(void)
 		screen_halves(shown.lcd[0], 0, cursor >= 16 ? -1 : cursor);
 		screen_halves(shown.lcd[1], 2, cursor >= 16 ? cursor - 16 : -1);
 	}
+}
+
+void fm1_screenSplash(const char* version)
+{
+	char text[24];
+	const int len = snprintf(text, sizeof(text), "FM-1 version %s", version);
+	fm1_fill(0, 0, FM1_SCREEN, FM1_SCREEN, 0);
+	screen_text("OLXR2", 5, (FM1_SCREEN - 5 * 42 + 7) / 2, 48, 7, RED);
+	screen_text("+boris", 6, (FM1_SCREEN - 6 * 30 + 5) / 2, 118, 5, RED);
+	screen_text(text, len, (FM1_SCREEN - len * 12 + 2) / 2, 190, 2, RED);
 }
 
 uint8_t fm1_screenUpdate(void)

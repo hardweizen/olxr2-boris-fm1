@@ -60,6 +60,13 @@ void fm1_loadShow(const uint8_t page)
 			most[i] = now[i];
 		now[i] = 0;
 	}
+	for(uint8_t i=0;i<2;i++)
+	{
+		const uint32_t percent = (shown[FM1_LOAD_CORE_1 + i] * 100u + FM1_BLOCK_TICKS / 2) / FM1_BLOCK_TICKS;
+		fm1_shownCores[i] = (uint8_t)(percent > 99 ? 99 : percent);
+	}
+	if(!fm1_shownCores[0])
+		fm1_shownCores[0] = 1;
 	memset(fm1_loadText, ' ', sizeof(fm1_loadText));
 	uint8_t row = 0;
 	if(page == 1)

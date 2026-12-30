@@ -94,7 +94,8 @@ void fm1_encoder(uint8_t encoder, int8_t steps)
 {
 	if(steps == 0)
 		return;
-	if(encoder == FM1_ENC_SELECTED)
+	//the knob of the selected row
+	if(encoder == FM1_ENC_SELECTED || encoder == FM1_ENC_PRESETS)
 	{
 		const uint8_t knob = fm1_menuSelectedKnob();
 		encoder = knob == FM1_NO_KNOB ? FM1_ENC_SELECT : (uint8_t)(FM1_ENC_KNOB_1 + knob);
@@ -114,16 +115,7 @@ void fm1_encoder(uint8_t encoder, int8_t steps)
 		fm1_lxrButton((uint8_t)(BUT_VOICE_1 + voice), 0);
 		return;
 	}
-	if(encoder == FM1_ENC_PRESETS && !fm1_menuIsKitList())
-	{
-		//LOAD + KIT; the next turn chooses
-		fm1_lxrButton(BUT_MODE3, 1);
-		fm1_lxrButton(BUT_SEQ8, 1);
-		fm1_lxrButton(BUT_SEQ8, 0);
-		fm1_lxrButton(BUT_MODE3, 0);
-		return;
-	}
-	//SELECT, or the kit list by PRESETS: the LXR's encoder
+	//SELECT, and PRESETS in a list or an opened setting: the LXR's encoder
 	fm1_menuEncoder(steps, fm1_pushed);
 }
 

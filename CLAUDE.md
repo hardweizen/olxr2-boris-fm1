@@ -8,4 +8,7 @@
 - WebAssembly traps when a function is called with other arguments than it is defined with. `wasm-ld` only warns ("function signature mismatch"): take it as an error.
 - The device: `fm1-base/tools/build.py` runs from the repository's root. Changes to the LXR's code for the device go into `device/prepare.py`, which counts its hits.
 - The device's audio interrupt runs the whole LXR on 7.9 KB of stack: no big local buffers.
+- The device: buttons and files run in the main loop with the audio interrupt locked out, card access lets it in (`wait_begin` in `device/platform.c`).
+  Nothing in the interrupt may touch the card.
+- `device/flashdisk.c` has its own test on the PC: `device/test/flashdisk_test.c`.
 - Before a commit: `web/build.sh && node test/run.js`, and for the device the simulator with `device/test/first.txt` and `device/test/fuzz.py`.

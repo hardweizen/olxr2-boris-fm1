@@ -56,11 +56,6 @@ uint8_t fm1_menuLayout(void)
 	return fm1_pageLayout();
 }
 
-uint8_t fm1_menuIsKitList(void)
-{
-	return menu_activePage == LOAD_PAGE && menu_saveOptions.category == SAVE_TYPE_KIT;
-}
-
 uint8_t fm1_menuVoicesSelect(void)
 {
 	return menu_activePage != PERF_PAGE && !buttonHandler_getShift() && copyClear_Mode == MODE_NONE;
@@ -164,7 +159,7 @@ static void fm1_countScreens(uint8_t* shown, uint8_t* all)
 	}
 }
 
-uint8_t fm1_shownLoad;
+uint8_t fm1_shownCores[2];
 void fm1_menuHeader(char* line)
 {
 	static const char* const subPages[] = { "OSC", "AEG", "MOD", "FM", "CLICK", "FILTER", "LFO", "MIX", "MIX" };
@@ -173,6 +168,8 @@ void fm1_menuHeader(char* line)
 	const uint8_t slot = voice < NUM_VOICE_SLOTS ? voice : NUM_VOICE_SLOTS - 1;
 	const char* const engine = kitEngines_info[kitEngines[slot]].name;
 	const uint8_t loadPage = fm1_menuLoadPage();
+	//both cores need more place than the tempo
+	const uint8_t room = fm1_shownCores[0] ? 14 : 16;
 	const uint8_t isMenu = fm1_menuLayout() == FM1_LAYOUT_TEXT;
 	char text[40], screens[8] = "";
 
@@ -189,8 +186,10 @@ void fm1_menuHeader(char* line)
 	else if(fm1_isVoicePage())
 	{
 		snprintf(text, sizeof(text), "%u %s %s%s", voice + 1, engine, subPages[sub], screens);
-		if(strlen(text) > 16)
+		if(strlen(text) > room)
 			snprintf(text, sizeof(text), "%u %s %s%s", voice + 1, kitEngines_info[kitEngines[slot]].shortName, subPages[sub], screens);
+		if(strlen(text) > room)
+			snprintf(text, sizeof(text), "%u %s%s", voice + 1, subPages[sub], screens);
 	}
 	else
 	{
@@ -206,7 +205,7 @@ void fm1_menuHeader(char* line)
 			break;
 		case SEQ_PAGE:
 		case EUKLID_PAGE:
-			snprintf(text, sizeof(text), "%s %u", menu_activePage == SEQ_PAGE ? "STEP TRACK" : "TRACK", voice + 1);
+			snprintf(text, sizeof(text), "%s %u", menu_activePage == SEQ_PAGE ? (room < 16 ? "STEP" : "STEP TRACK") : "TRACK", voice + 1);
 			name = text;
 			break;
 		default: break;
@@ -216,17 +215,17 @@ void fm1_menuHeader(char* line)
 		strcpy(text, whole);
 	}
 
-	char tempo[4];
+	char tempo[8];
 	const uint8_t bpm = activeParameters[PAR_BPM];
-	if(fm1_shownLoad)
-		snprintf(tempo, sizeof(tempo), fm1_shownLoad < 100 ? "%2u%%" : "%3u", fm1_shownLoad);
+	if(fm1_shownCores[0])
+		snprintf(tempo, sizeof(tempo), "%2u %2u", fm1_shownCores[0] % 100, fm1_shownCores[1] % 100);
 	else if(bpm < 2)
 		strcpy(tempo, bpm ? "MID" : "EXT");
 	else
 		snprintf(tempo, sizeof(tempo), "%3u", bpm);
 	memset(line, ' ', 20);
-	for(uint8_t i=0;text[i] && i<16;i++)
+	for(uint8_t i=0;text[i] && i<room;i++)
 		line[i] = (char)toupper((unsigned char)text[i]);
-	memcpy(&line[17], tempo, 3);
+	memcpy(&line[20 - strlen(tempo)], tempo, strlen(tempo));
 	line[20] = 0;
 }

@@ -3,8 +3,8 @@
 The drum machine firmware [OLXR2+boris](https://github.com/hardweizen/OLXR2-boris) for the Erica Synths LXR-02, on the M-VAVE FM-1. Same
 sound, same sequencer, same menus and as close to the original layout as the FM-1's panel allows.
 
-**State: version 0.17.** The browser version is complete. For the FM-1 itself there is a first test version: sound, display, buttons and USB MIDI,
-**without saving kits, patterns or projects**. It runs on an FM-1.
+**State: version 0.18.** The browser version is complete. For the FM-1 itself there is a test version: sound, display, buttons, USB MIDI and,
+new in 0.18, saving kits, patterns and projects.
 
 > Not official Erica Synths or M-VAVE firmware, and not affiliated with or approved by either.
 
@@ -66,13 +66,13 @@ shows in the browser.
 
 ## What is different from the LXR
 
-- No SD card on the FM-1. The browser version still has one in memory, so the engine `stream` is there too. On the device it is silent, and
+- No SD card on the FM-1: it keeps its files in 252 KB of its own flash, compressed (`device/flashdisk.c`), about ten projects. The browser version still has one in memory, so the engine `stream` is there too. On the device it is silent, and
   the five wavetables are part of the firmware.
 - 64 patterns in the browser, 32 on the device (memory).
 - One stereo output: everything plays there, whatever `out` says (`off` stays off).
 - No faders: all voices at full level, `vol` on the MIX page sets them.
 - No screensaver, no USB audio.
 - The device calculates the voices on both of its processor cores (`device/voices.h`), and the inner loops run from the RAM (`device/ram_code.py`).
-- Its display and button lights have a brightness of their own (CONFIG), and SHIFT + PROJECT shows what each engine and effect costs.
+- White text instead of red. Its display and button lights have a brightness of their own (CONFIG), and SHIFT + PROJECT shows what each engine and effect costs.
 
 Licences: [NOTICE.md](NOTICE.md)

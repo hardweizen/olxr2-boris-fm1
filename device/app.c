@@ -7,6 +7,8 @@
  */
 #include "../src/fm1.h"
 #include "lxr.h"
+#include "flashdisk.h"
+#include "build/port/src/fm1_version.h"
 
 #define STRIP 48			/* rows drawn at once, APP_CANVAS_PX */
 #define BLOCK_US (APP_BLOCK * 10000u / 441u)
@@ -15,7 +17,10 @@
 #define MOST_US (BLOCK_US * 92u / 100u)
 
 static volatile uint8_t isPanic;
-static volatile uint32_t load_peakUs, load_gaps;
+static volatile uint32_t load_gaps;
+#ifdef PLAT_HOST
+static uint8_t load_isOn;
+#endif
 
 /* ---------------------------------------------------------------- sound --- */
 static void midi_in(void)
@@ -32,6 +37,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 	static uint32_t gain;
 	const uint32_t start = plat_ticks24();
 	uint32_t us;
+#ifdef PLAT_HOST
+	load_isOn = 1;
+#endif
 	if(isPanic || owed >= MOST_US)
 	{
 		uint32_t i;
@@ -48,8 +56,6 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 	us = plat_ticks24() - start;
 	lxr_addLoad(us / (n / 64u));
 	us /= PLAT_TICKS_PER_US;
-	if(us > load_peakUs)
-		load_peakUs = us;
 	owed += us;
 	owed = owed > MOST_US ? owed - MOST_US : 0;
 }
@@ -68,6 +74,40 @@ void app_midiOut(uint32_t status, uint32_t data1, uint32_t data2)
 }
 
 void app_panic(void)	{ isPanic = 1; }
+uint32_t app_lock(void)		{ return plat_lock(); }
+void app_unlock(uint32_t was)	{ plat_unlock(was); }
+
+/* ---------------------------------------------------------------- flash --- */
+const uint8_t *flashdisk_flash(uint32_t offset)	{ return plat_data(FLASHDISK_START + offset); }
+int flashdisk_flashErase(uint32_t offset)		{ return plat_data_erase(FLASHDISK_START + offset) == 0; }
+/* writing stops both cores for up to a millisecond or two: while the sequencer runs, only right after a block of sound is
+ * ready, and one page for each */
+int flashdisk_flashWrite(uint32_t offset, const void *data, uint32_t size)
+{
+	static uint8_t page[256];
+	const uint8_t *from = data;
+	while(size)
+	{
+		uint32_t n = 256u - offset % 256u, i;
+		n = n > size ? size : n;
+#ifndef PLAT_HOST
+		if(lxr_isPlaying())
+		{
+			const uint32_t count = lxr_renderCount, start = plat_ticks24();
+			while(count == lxr_renderCount && plat_ticks24() - start < 2u * BLOCK_US * PLAT_TICKS_PER_US)
+				;
+		}
+#endif
+		for(i=0;i<n;i++)
+			page[i] = from[i];
+		if(plat_data_write(FLASHDISK_START + offset, page, n) != 0)
+			return 0;
+		offset += n;
+		from += n;
+		size -= n;
+	}
+	return 1;
+}
 
 static uint32_t savedLight;
 
@@ -95,12 +135,20 @@ void fm1_fill(int x, int y, int w, int h, uint16_t colour)
 		cv_rect(x, y, w, h, colour);
 }
 
-static void draw(void)
+static uint32_t splash_until, draws;
+
+/* events may be handled in between, and that may take long and draw itself (app_pump): then the rest is not needed */
+static int draw(void)
 {
-	for(strip_y=0;strip_y<FM1_SCREEN;strip_y+=STRIP)
+	const uint32_t number = ++draws;
+	int32_t y;
+	for(y=0;y<FM1_SCREEN;y+=STRIP)
 	{
+		strip_y = y;
 		cv_begin(FM1_SCREEN, STRIP, C_BLACK);
-		if(strip_y == 0 && say.until)
+		if(splash_until)
+			fm1_screenSplash(FM1_VERSION);
+		else if(strip_y == 0 && say.until)
 		{
 			const int32_t x = cv_text(6, 6, &FONT_B, say.text[0], C_WHITE);
 			cv_text(x + 8, 6, &FONT_B, say.text[1], C_WHITE);
@@ -109,7 +157,45 @@ static void draw(void)
 			fm1_screenDraw();
 		cv_blit(0, strip_y);
 		app_input_only();
+		if(!splash_until)
+			lxr_events();
+		if(number != draws)
+			return 0;
 	}
+	return 1;
+}
+
+static void draw_new(void)
+{
+	if(lxr_screenIsNew() && draw())
+		lxr_screenDone();
+}
+
+void app_pump(void)
+{
+	static uint32_t fed;
+#ifdef PLAT_HOST
+	/* the simulator has no interrupts: one block of sound for each call */
+	static int32_t lr[2 * APP_BLOCK];
+	if(load_isOn)
+		app_render(lr, APP_BLOCK, 4096);
+	(void)fed;
+#else
+	/* saving a project takes seconds */
+	if(plat_ms() - fed > 500u)
+	{
+		fed = plat_ms();
+		fm1_wdt_feed();
+	}
+#endif
+	if(!splash_until)
+		draw_new();
+}
+
+void app_splash(void)
+{
+	splash_until = 1;
+	draw();
 }
 
 void app_say(const char *a, const char *b)
@@ -148,10 +234,11 @@ void app_input_only(void)
 	}
 }
 
-/* level 16: fully lit, the others glow. 15: an eighth of it. 14 to 1: a short pulse, 4 to 0.5 % */
+/* level 16: fully lit, the others glow. 15: an eighth of it. 14 to 1: a short pulse, 4 to 1.2 % */
 static void show_lights(uint64_t lights, uint32_t level)
 {
-	static const uint16_t pulse[14] = { 500, 590, 690, 810, 950, 1110, 1300, 1530, 1800, 2110, 2480, 2910, 3410, 4000 };
+	/* (shorter ones left some keys dark on a device: their LEDs need more than others) */
+	static const uint16_t pulse[14] = { 1200, 1320, 1440, 1580, 1740, 1910, 2090, 2300, 2520, 2760, 3030, 3320, 3650, 4000 };
 	uint32_t buttons = (uint32_t)lights & ((1u << NB) - 1u);
 	const uint32_t keys = (uint32_t)(lights >> FM1_KEY_0) & ((1u << NKEYS) - 1u);
 	const uint32_t all = (1u << NB) - 1u, play = 1u << FM1_PLAY;
@@ -184,6 +271,7 @@ static void show_lights(uint64_t lights, uint32_t level)
 
 void app_ui_init(void)
 {
+	splash_until = plat_ms() + 1500u;
 	draw();
 }
 
@@ -199,11 +287,7 @@ void app_frame(void)
 	if(lights != shown || light != shownLight)
 	{
 		if(light != shownLight)
-		{
-			/* 1..16: a quarter to full */
-			plat_backlight(PLAT_BACKLIGHT_MIN + ((light & 0xFFu) - 1u) * (PLAT_BACKLIGHT_FULL - PLAT_BACKLIGHT_MIN) / 15u);
 			light_at = now;
-		}
 		shown = lights;
 		shownLight = light;
 		show_lights(lights, light >> 8);
@@ -217,21 +301,28 @@ void app_frame(void)
 	}
 	if(now - shown_at >= 1000u)
 	{
-		/* the highest load of the last second */
 		const uint32_t f = plat_lock();
-		const uint32_t us = load_peakUs;
-		load_peakUs = 0;
-		lxr_setLoad((us * 100u + BLOCK_US / 2u) / BLOCK_US, load_gaps);
+		lxr_setLoad(load_gaps);
 		plat_unlock(f);
 		shown_at = now;
 	}
-	if(lxr_screenIsNew() || (say.until && now >= say.until))
+	if(splash_until)
 	{
-		if(now >= say.until)
-			say.until = 0;
-		draw();
-		lxr_screenDone();
+		if((int32_t)(now - splash_until) < 0 && !plat_buttons() && !plat_keys())
+			return;
+		splash_until = 0;
+		if(draw())
+			lxr_screenDone();
 	}
+	lxr_events();
+	if(say.until && now >= say.until)
+	{
+		say.until = 0;
+		if(draw())
+			lxr_screenDone();
+	}
+	draw_new();
+	lxr_save();
 }
 
 #ifdef PLAT_HOST
@@ -239,6 +330,10 @@ int app_expect(const char *what, int *got)
 {
 	if(!strcmp(what, "gaps"))
 		*got = (int)load_gaps;
+	else if(!strcmp(what, "disk_used"))
+		*got = (int)flashdisk_used();
+	else if(!strcmp(what, "disk_erased"))
+		*got = (int)flashdisk_numErased();
 	else if(!strcmp(what, "light"))
 		*got = (int)(lxr_lights() >> FM1_PLAY & 1u);
 	else

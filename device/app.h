@@ -14,8 +14,11 @@
 #define APP_CANVAS_PX (240u * 48u)		/* the display is drawn in five strips */
 
 #define APP_DIM_LEVELS
+#define APP_SPLASH
 
-/* nothing of the LXR is saved yet: only the platform's calibration of the panel and the brightness */
+/* the platform's calibration of the panel, and the brightness, which is not a part of the projects. The LXR's files are in
+ * flashdisk.c, from FLASHDISK_START on, below both */
+#define FLASHDISK_START 0x97000u
 enum { OBJ_PANEL, OBJ_LIGHT, OBJ_NOBJ };
 #define APP_STORE_MAP {0xDC000u, 0xDA000u}
 
@@ -25,6 +28,7 @@ void app_panic(void);
 void app_ui_init(void);
 void app_frame(void);
 void app_input_only(void);
+void app_splash(void);
 void app_say(const char *a, const char *b);
 
 #define APP_HOST_EXPECT
