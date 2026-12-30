@@ -24,7 +24,7 @@ It is the same firmware with the same sound and sequencer. For the most part it 
 | | LXR-02 | FM-1 | Browser |
 |---|---|---|---|
 | Patterns in a project | 64 | 32 | 64 |
-| Long samples (engine `stream`) | from the SD card | no | no |
+| Long samples (engine `stream`) | from the SD card | no | short ones, with a whole SD card |
 | Wavetables | up to five of your own | the five that come with it | those five, or your own with a whole SD card |
 | Outputs | two stereo | one stereo | one stereo |
 | Faders | yes | no | on the LXR-02's panel |
