@@ -1,4 +1,4 @@
-# Cheat sheet: OLXR2+boris for the FM-1 0.20
+# Cheat sheet: OLXR2+boris for the FM-1 0.20.1
 
 Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsheet.md). Here is where it is on the FM-1.
 

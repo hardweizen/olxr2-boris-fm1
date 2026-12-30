@@ -195,12 +195,19 @@ void app_disk(uint8_t *buffer)
 	polls = 0;
 	disk_buffer = buffer ? buffer : disk_buffer;
 	plat_disk_mode(buffer ? &disk : 0);
+#ifndef PLAT_HOST
+	usb_retry_ms = fm1_ms;		/* a second away from the bus: the computer must notice it */
+#endif
 }
 int app_diskIsBusy(void)	{ return plat_disk_idle_ms() < 100u; }
 #ifndef PLAT_HOST
 int app_diskPoll(void)
 {
-	const int state = plat_disk_poll();
+	int state;
+	/* the platform's main loop stands still meanwhile: its part that signs on to the computer again, as the drive */
+	fm1_wdt_feed();
+	usb_retry(fm1_ms);
+	state = plat_disk_poll();
 	app_input_only();		/* PUSH */
 	return state == PLAT_DISK_EJECTED ? APP_DISK_EJECTED : state == PLAT_DISK_MOUNTED ? APP_DISK_CONNECTED : APP_DISK_WAITING;
 }
