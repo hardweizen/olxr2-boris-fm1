@@ -19,6 +19,9 @@ void lxr_encoder(uint8_t encoder, int8_t steps);
 /* main loop: gives that to the LXR, and saves what has changed. It may take seconds (a project) and calls app_pump() */
 void lxr_events(void);
 void lxr_save(void);
+/* main loop: a request of the web page for the projects (src/fm1_files.h), packed. out: FILES_PACKED bytes. Returns the size of the
+ * answer, 0: none */
+uint32_t lxr_files(const uint8_t *in, uint32_t size, uint8_t *out);
 /* 1: the sequencer runs */
 int lxr_isPlaying(void);
 /* how often the audio interrupt has run */

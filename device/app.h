@@ -24,6 +24,10 @@
 enum { OBJ_PANEL, OBJ_LIGHT, OBJ_NOBJ };
 #define APP_STORE_MAP {0xDC000u, 0xDA000u}
 
+/* the web page's requests for the projects */
+#define APP_SYSEX
+int app_sysex(const uint8_t *p, uint32_t n);
+
 void app_init(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);
 const int32_t *app_usb_capture(const int32_t *lr, uint32_t n);

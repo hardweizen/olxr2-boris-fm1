@@ -13,6 +13,7 @@ const waves = fs.readdirSync(path.join(root, 'waves')).filter((f) => f.endsWith(
 const machine = read('machine.js');
 let page = read('page.html');
 page = put(page, '/*MACHINE*/', machine);
+page = put(page, '/*PROJECTS*/', read('projects.js'));
 page = put(page, '/*WORKLET*/', JSON.stringify(Buffer.from(machine + read('worklet.js')).toString('base64')));
 page = put(page, '/*TAPE*/', JSON.stringify(read('tape.svg').trim()));
 page = put(page, '/*WASM*/', JSON.stringify(wasm));

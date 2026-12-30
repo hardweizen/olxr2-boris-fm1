@@ -98,7 +98,11 @@ CHANGES = {
     "Core/Src/Preset/presetManager.c": [
         (r"(?m)^(\tmemcpy\(&activeParameters\[PAR_BEGINNING_OF_GLOBALS\],data,bytesRead\);)",
          r"\tdata[PAR_FM1_DISPLAY - PAR_BEGINNING_OF_GLOBALS] = activeParameters[PAR_FM1_DISPLAY];\n"
-         r"\tdata[PAR_FM1_BUTTONS - PAR_BEGINNING_OF_GLOBALS] = activeParameters[PAR_FM1_BUTTONS];\n\1", 1)],
+         r"\tdata[PAR_FM1_BUTTONS - PAR_BEGINNING_OF_GLOBALS] = activeParameters[PAR_FM1_BUTTONS];\n\1", 1),
+        # memory for the files from the computer (platform.c)
+        (r'(?m)^(static PatternFileData preset_patternBuffer;)',
+         r'\1\n_Static_assert(sizeof(preset_patternBuffer) >= 4096, "files_part()");\n'
+         r"uint8_t* preset_filesBuffer(void)\t{ return (uint8_t*)&preset_patternBuffer; }", 1)],
     # controller 0 (bank select) would write behind the array
     "Core/Src/Soundengine/MIDI/MidiParser.c": [(r"midiParser_originalCcValues\[paramNr\+1\] = value\.itg;", "midiParser_originalCcValues[msg.data1] = value.itg;", 1)],
     # USB: 8 channels to the computer in 24 bits, and no return of the computer's effects

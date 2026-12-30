@@ -9,6 +9,7 @@
 #include "lxr.h"
 #include "flashdisk.h"
 #include "build/port/src/fm1_version.h"
+#include "../src/fm1_files.h"
 
 #define STRIP 24			/* rows drawn at once, APP_CANVAS_PX */
 #define BLOCK_US (APP_BLOCK * 10000u / 441u)
@@ -250,6 +251,23 @@ int app_diskPoll(void)
 	return APP_DISK_CONNECTED;
 }
 #endif
+
+/* F0 7D 4F 58 number ... F7 -> F0 7D 4F 59 number ... F7 */
+int app_sysex(const uint8_t *p, uint32_t n)
+{
+	uint8_t answer[5 + FILES_PACKED + 1] = { 0xF0, 0x7D, 0x4F, 0x59 };
+	uint32_t length;
+	if(n < 4 || p[0] != 0x7D || p[1] != 0x4F || p[2] != 0x58)
+		return 0;
+	answer[4] = p[3];
+	length = lxr_files(p + 4, n - 4, answer + 5);
+	if(length)
+	{
+		answer[5 + length] = 0xF7;
+		plat_sysex_send(answer, length + 6);
+	}
+	return 1;
+}
 
 static uint32_t savedLight;
 

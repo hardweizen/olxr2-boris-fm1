@@ -3,8 +3,8 @@
 The drum machine firmware [OLXR2+boris](https://github.com/hardweizen/OLXR2-boris) for the Erica Synths LXR-02, on the M-VAVE FM-1. Same
 sound, same sequencer, same menus and as close to the original layout as the FM-1's panel allows.
 
-**State: version 0.20.1.** The browser version is complete. For the FM-1 itself there is a test version: sound, display, buttons, saving,
-USB MIDI, USB audio and, new in 0.20, its memory as a drive of the computer.
+**State: version 0.21.** The browser version is complete. For the FM-1 itself there is a test version: sound, display, buttons, saving,
+USB MIDI, USB audio, its memory as a drive of the computer and, new in 0.21, projects to and from the web page.
 
 > Not official Erica Synths or M-VAVE firmware, and not affiliated with or approved by either.
 
@@ -12,8 +12,9 @@ USB MIDI, USB audio and, new in 0.20, its memory as a drive of the computer.
 
 Open `olxr2-boris-fm1.html` with a double click. One file, no web server, no internet. Buttons and keys: [cheat sheet](cheatsheet.md).
 
-The page keeps kits and patterns in the browser, as the LXR does on its SD card. **Load the files of an LXR's SD card** copies your projects
-into the page; the card itself is only read.
+The page keeps kits and patterns in the browser, as the LXR does on its SD card. **Projects** below the synth opens a single
+project, a folder such as `proj05` of an LXR-02's SD card or a ZIP, saves one as a ZIP, and loads or saves projects of an FM-1 connected by USB.
+**The whole SD card** replaces everything in the page with the projects of a card; the card itself is only read.
 
 **Two panels:** the start screen asks which one to turn on, the FM-1 or the original LXR-02 with its two-line display and faders. Sound, card and keys
 are the same. The LXR-02's faders work as on the device: one for each of the voices 1-5, one for both hihats, one for the volume.
@@ -47,6 +48,7 @@ git clone --recurse-submodules https://github.com/hardweizen/olxr2-boris-fm1
 sudo apt install clang lld wasi-libc libclang-rt-18-dev-wasm32 nodejs
 web/build.sh          # build/olxr2-boris-fm1.html
 node test/run.js      # plays the firmware without a browser
+node device/test/projects.js device/build/host/olxr2-boris-fm1_host <empty folder>   # projects over USB MIDI, after build.py device --host
 ```
 
 For the FM-1 (the compiler comes from JieLi, Linux or Docker):

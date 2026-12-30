@@ -34,6 +34,7 @@
 #include "fm1.h"
 #include "lxr.h"
 #include "flashdisk.h"
+#include "fm1_files.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -209,10 +210,11 @@ static FRESULT mount(void)
 //FatFs keeps a sector that can't be written and refuses everything from then on. So start it again, and remove what was
 //written of a project before the disk was full
 //the flash doesn't remember which sectors were deleted: their old content would take up space again after a start
+static uint8_t card_fat[2 * FLASHDISK_SECTOR];		//also for files_part()
 static void card_forgetFree(void)
 {
 	const FATFS* const fs = (const FATFS*)&SDFatFS;
-	static uint8_t fat[2 * FLASHDISK_SECTOR];
+	uint8_t* const fat = card_fat;
 	uint32_t loaded = 0xFFFFFFFF;
 	if(fs->fs_type != FS_FAT12)
 		return;
@@ -368,6 +370,27 @@ uint8_t usbCard_wasActive(void)		{ return (uint8_t)app_diskIsBusy(); }
 static void card_forgetFree(void);
 //the computer has deleted files, too
 void fm1_cardIsBack(void)	{ card_forgetFree(); }
+
+//----------------------------------------------------------------------- projects for the web page: src/fm1_files.c
+//a file's first 4 KB where the LXR reads a pattern, the rest where card_forgetFree() reads
+uint8_t* preset_filesBuffer(void);
+_Static_assert((FILES_PARTS - 8) * FILES_PART <= sizeof(card_fat), "files_part()");
+uint8_t* files_part(uint32_t part)
+{
+	return part < 8 ? preset_filesBuffer() + part * FILES_PART : &card_fat[(part - 8) * FILES_PART];
+}
+//writing interrupts the sound
+uint8_t files_isLocked(void)	{ return seq_isRunning() || !flashdisk_flash(0); }
+uint8_t files_used(void)		{ return (uint8_t)flashdisk_used(); }
+uint32_t lxr_files(const uint8_t* in, uint32_t size, uint8_t* out)
+{
+	if(isBusy)
+		return 0;
+	busy_begin();
+	const uint32_t length = fm1_filesPacked(in, size, out);
+	busy_end();
+	return length;
+}
 
 //----------------------------------------------------------------------- panel, in the main loop
 #define NUM_EVENTS 64		//a power of 2

@@ -3,6 +3,7 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const at = (f) => path.join(__dirname, '..', f);
 const Machine = new Function(fs.readFileSync(at('web/machine.js'), 'utf8') + ';return Machine')();
+const P = require('../web/projects.js');
 const wasm = fs.readFileSync(at('build/fm1.wasm'));
 const WHITE = [0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26], BLACK = [1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25];
 const B = { OSC: 0, AEG: 1, FILTER: 4, SAVE: 5, VOICE: 6, PERF: 7, LFO: 8, MIX: 9, PLAY: 10, SHIFT: 12, COPY: 13, LOAD: 31, PUSH: 39 };
@@ -258,6 +259,69 @@ const tests = {
     m.x.fader(0, 1);
     assert(m.run(2.1) > 0.01, 'and up');
   },
+  async 'a project goes out as ZIP and comes back, on another place, with everything in it'() {
+    const m = machine(), p = new P.Projects(async (d) => m.files(d));
+    assert.equal((await p.names())[0], 'Init');
+    for (const s of [1, 4, 7]) m.tap(step(s));
+    m.tap(B.FILTER); m.turn(KNOB1, -30);
+    const sound = m.bottom();
+    assert.notEqual(m.x.project_open(9), 0);	// nothing there: a new one
+    assert.notEqual(m.bottom(), sound);
+    assert.equal(m.x.light(step(4)), 0);
+    // as an LXR-02 saves it: all 64 of each
+    const files = await p.read(0);
+    assert.equal(files.length, 2 + 3 * 64);
+    const found = P.findProjects(await P.unzip(P.zip(files.map(([n, d]) => ['card/PROJ05/' + n.toLowerCase(), d]))));
+    assert.equal(found.length, 1);
+    assert.equal(found[0].folder, 'PROJ05');
+    assert.deepEqual(new Map(found[0].files), new Map(files));
+    await p.write(4, found[0].files);
+    assert.deepEqual(new Map(await p.read(4)), new Map(files));
+    assert.equal((await p.names())[4], 'Init');
+    // writing it again replaces it
+    const less = P.projectFor(files, 32);
+    assert.equal(less.files.length, 2 + 3 * 32);
+    assert.equal(less.left, 0);
+    await p.write(4, less.files);
+    assert.equal((await p.read(4)).length, 98);
+    // opened: the places without files are filled
+    assert.equal(m.x.project_open(4), 0);
+    assert.equal((await p.read(4)).length, 194);
+    m.run(0.2);
+    // nothing leads out of the folder, and a damaged file is not written
+    await assert.rejects(p.call(P.FILES.READ, 4, [0, 0, 0, 0], [...'../proj00/x.x'].slice(0, 12).map((c) => c.charCodeAt(0))));
+    await assert.rejects(p.call(P.FILES.NAME, 64));
+    await p.call(P.FILES.BEGIN, 5);
+    await assert.rejects(p.call(P.FILES.WRITE, 5, [8, 0, 0, 0], [1, 2, 3, 4], [...'PRJ.NFO'.padEnd(12, '\0')].map((c) => c.charCodeAt(0))), /damaged/);
+    assert.equal((await p.names())[5], null);
+  },
+  async 'what is saved in a project is there after ZIP and opening'() {
+    const m = machine(), p = new P.Projects(async (d) => m.files(d));
+    for (const s of [1, 4, 7]) m.tap(step(s));
+    m.tap(B.FILTER); m.turn(KNOB1, -30);
+    const sound = m.bottom();
+    m.with(B.SAVE, step(11));
+    assert.match(m.top() + m.bottom(), /Project/i);
+    m.tap(B.PUSH);
+    assert.match(m.bottom(), /Edit Name/);
+    m.tap(B.PUSH); m.run(0.3);
+    const files = await p.read(0);
+    m.x.project_open(20);
+    await p.write(7, files);
+    assert.equal(m.x.project_open(7), 0);
+    m.run(0.2);
+    m.tap(B.VOICE); m.tap(B.FILTER);
+    assert.equal(m.bottom(), sound);
+    assert.deepEqual([1, 2, 4, 7].map((s) => m.x.light(step(s))), [1, 0, 1, 1]);
+  },
+  'messages for USB MIDI: 7 bits, and damage is seen'() {
+    const bytes = Uint8Array.from({ length: 540 }, (_, i) => i * 37 & 255), packed = P.filesPack(bytes);
+    assert(packed.every((b) => b < 128));
+    assert(packed.length < 636);				// the most that the FM-1 takes: 640
+    assert.deepEqual(P.filesUnpack(packed), bytes);
+    packed[99] ^= 4;
+    assert.equal(P.filesUnpack(packed), null);
+  },
   'MIDI in plays the selected voice, or the voices with the channel'() {
     const m = machine();
     const heard = (...message) => { m.run(1.5); m.x.midi_in(...message); return m.run(0.5) > 0.01; };
@@ -322,8 +386,12 @@ const tests = {
     }
   },
 };
-let failed = 0;
-for (const [name, test] of Object.entries(tests)) {
-  try { test(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n' + e.stack.split('\n').slice(0, 8).join('\n')); }
-}
-process.exit(failed ? 1 : 0);
+// node test/run.js, or with a part of the names: only these
+(async () => {
+  let failed = 0;
+  for (const [name, test] of Object.entries(tests)) {
+    if (process.argv[2] && !name.includes(process.argv[2])) continue;
+    try { await test(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n' + e.stack.split('\n').slice(0, 8).join('\n')); }
+  }
+  process.exit(failed ? 1 : 0);
+})();

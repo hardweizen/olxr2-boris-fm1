@@ -28,6 +28,7 @@
 #include "IO/adcPots.h"
 #include "../src/fm1.h"
 #include "../src/font.h"
+#include "../src/fm1_files.h"
 #include <string.h>
 #include <stdio.h>
 
@@ -290,6 +291,40 @@ EXPORT("transfer_write") int web_write(uint32_t size)
 	return res != FR_OK ? (int)res : written != size;
 }
 EXPORT("transfer_close") int web_close(void)	{ return f_close(&transferFile); }
+
+//----------------------------------------------------------------------- projects: src/fm1_files.c
+static uint8_t files_in[FILES_MESSAGE], files_out[FILES_MESSAGE];
+uint8_t* files_part(uint32_t part)
+{
+	static uint8_t file[FILES_PARTS][FILES_PART];
+	return file[part];
+}
+uint8_t files_isLocked(void)	{ return 0; }
+uint8_t files_used(void)		{ return 0; }
+EXPORT("files_request") uint8_t* web_filesRequest(void)	{ return files_in; }
+EXPORT("files_answer") uint8_t* web_filesAnswer(void)	{ return files_out; }
+EXPORT("files") uint32_t web_files(uint32_t size)	{ return fm1_files(files_in, size, files_out); }
+/** opens a project like the menu does. Places without a file are empty (the LXR leaves there what was open before), and get files:
+ *  a project of an FM-1 has 32 patterns and kits, an LXR-02 has 64 */
+EXPORT("project_open") int web_projectOpen(uint32_t project)
+{
+	char name[8];
+	if(project >= NUM_KIT_SLOTS)
+		return FR_INVALID_NAME;
+	seq_setRunning(0);
+	memcpy(name, savefileNames[project][PROJECT_NAMES], sizeof(name));
+	preset_createProject((uint8_t)project);
+	memcpy(savefileNames[project][PROJECT_NAMES], name, sizeof(name));
+	FRESULT res = preset_loadProject((uint8_t)project, 1);
+	if(res == FR_OK)
+	{
+		menu_loadedPresetNr[CURRENT_PROJECT] = menu_selectedPresetNr[SAVE_TYPE_PROJECT] = (uint8_t)project;
+		res = preset_saveProject((uint8_t)project);
+	}
+	led_updateSeqLeds();
+	menu_repaintAll();
+	return res;
+}
 
 //----------------------------------------------------------------------- screen
 static uint32_t screen[FM1_SCREEN * FM1_SCREEN];

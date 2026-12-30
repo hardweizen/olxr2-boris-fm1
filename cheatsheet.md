@@ -1,4 +1,4 @@
-# Cheat sheet: OLXR2+boris for the FM-1 0.20.1
+# Cheat sheet: OLXR2+boris for the FM-1 0.21
 
 Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsheet.md). Here is where it is on the FM-1.
 
@@ -52,6 +52,8 @@ Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsh
 - Saving a project takes some seconds while the sequencer runs. The sound goes on, a short gap is possible. While the sequencer stands still, the lights are
   off during a longer save. `dis` and `led` don't belong to a project.
 - 32 patterns. The engine `stream` needs a card and is silent. `wavetable` has the five wavetables that come with it.
+- **Projects with the web page**: `Load from FM-1` and `Save to FM-1` below the synth, over USB MIDI, while the FM-1's sequencer stands still. A project of the
+  LXR-02 has 64 patterns and kits, the first 32 go to the FM-1. What is open on the FM-1 stays open until you load a project there.
 - **CONFIG, last screen, `Memory to USB?`**: PUSH turns the FM-1 into a drive of the computer, to back up projects or copy them between FM-1 and LXR-02
   (folders `proj00` to `proj31`). Sound, MIDI and audio over USB stop meanwhile. **Eject the drive on the computer**, that ends it. PUSH ends it too: at once
   if no computer is there, otherwise only when pressed twice. Load a project again to hear what has changed.

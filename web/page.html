@@ -72,6 +72,12 @@ table { border-collapse: collapse; } td { padding: 2px 16px 2px 0; vertical-alig
 #midinote { flex-basis: 100%; font-size: 13px; color: #555; }
 #install { border: 1px solid #c9c5bd; border-radius: 10px; background: #fff; padding: 10px 16px; margin: 0 0 14px; } #install h2 { font-size: 17px; margin: 0; }
 #install iframe { display: block; width: 100%; height: 600px; border: 0; } #install p { margin: 6px 0; } #install code { background: #f4f2ee; padding: 1px 5px; border-radius: 4px; }
+#projects, #keys { border: 1px solid #c9c5bd; border-radius: 10px; background: #fff; padding: 10px 16px; margin: 0 0 14px; } #projects h2 { font-size: 17px; margin: 0 0 6px; }
+#projects details { margin: 10px 0 0; } #projects details .links { margin-top: 8px; } #projects summary { font-weight: normal; }
+#ask { border: 0; border-radius: 14px; padding: 18px 22px; width: min(860px, 94vw); max-height: 86vh; overflow: auto; color: #222; } #ask::backdrop { background: #000a; }
+#asktext { margin: 0 0 12px; font-size: 16px; } #places { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin-bottom: 14px; }
+#places button { font: inherit; text-align: left; padding: 6px 9px; border: 1px solid #c9c5bd; border-radius: 7px; background: #f4f2ee; color: #222; cursor: pointer; }
+#places button b { margin-right: 7px; } #places button.empty { color: #6b6b6b; background: #fff; } #places button:disabled { opacity: .45; cursor: default; } #places button:not(:disabled):hover { border-color: #222; }
 .links button { font: inherit; padding: 4px 12px; margin: 0 8px 8px 0; cursor: pointer; }
 </style>
 </head>
@@ -94,13 +100,23 @@ table { border-collapse: collapse; } td { padding: 2px 16px 2px 0; vertical-alig
     <label>Channel <select id="outchannel"></select></label></fieldset>
   <div id="midinote" role="status">The browser asks for permission first.</div>
 </section>
+<section id="projects" aria-labelledby="projectshead">
+<h2 id="projectshead">Projects</h2>
 <div class="links">
-  <button id="card">Load the files of an LXR's SD card ...</button>
-  <button id="erase">Start over with an empty card</button>
-  <input id="folder" type="file" webkitdirectory multiple hidden>
+  <button id="openfolder">Open a project folder ...</button>
+  <button id="openzip">Open a project ZIP ...</button>
+  <button id="savezip">Save a project as ZIP ...</button>
+  <button id="loadfm1">Load from FM-1 ...</button>
+  <button id="savefm1">Save to FM-1 ...</button>
 </div>
-<!-- INSTALLER -->
-<details open><summary>Mouse and keyboard</summary>
+<div id="projectnote" role="status">A project is a folder such as proj05 on the SD card of an LXR-02, with its kits, patterns and songs.</div>
+<details><summary>The whole SD card</summary><div class="links">
+  <button id="card">Replace all projects with those of an SD card ...</button>
+  <button id="erase">Start over with an empty card</button></div></details>
+<input id="folder" type="file" webkitdirectory multiple hidden><input id="zipfile" type="file" accept=".zip" hidden>
+</section>
+<dialog id="ask" aria-labelledby="asktext"><p id="asktext"></p><div id="places"></div><div class="links" id="answers"></div></dialog>
+<details id="keys"><summary>Mouse and keyboard</summary>
 <table>
 <tr><td>Knobs, faders</td><td>mouse wheel, or drag up and down</td></tr>
 <tr><td>SHIFT, LOAD, SAVE</td><td>click: held down until the next button. Example: click LOAD, then step 8 (KIT)</td></tr>
@@ -118,9 +134,13 @@ table { border-collapse: collapse; } td { padding: 2px 16px 2px 0; vertical-alig
 <tr><td>Selected setting</td><td>arrow keys up and down: change its value. With Shift: bigger steps</td></tr>
 <tr><td>BAR - and BAR +</td><td>Shift + arrow keys left and right</td></tr>
 </table></details>
+<!-- INSTALLER -->
 </main>
 <script>
 /*MACHINE*/
+</script>
+<script>
+/*PROJECTS*/
 </script>
 <script>
 'use strict';
@@ -349,7 +369,7 @@ function withoutShift(b) {
   else if (shift.down) send({ button: OCT_DOWN, pressed: true });
 }
 addEventListener('keydown', (e) => {
-  if (!node || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('.links, #midi, summary')) return;
+  if (!node || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('.links, #midi, #projects, #ask, summary')) return;
   if (e.code === 'ArrowUp' || e.code === 'ArrowDown') {	// with SHIFT: bigger steps
     e.preventDefault();
     buttons[OCT_DOWN].others = true;
@@ -558,6 +578,7 @@ function receive(d) {
   if (d.lights) for (const b of all()) b.e.classList.toggle('lit', d.lights[b.id] === '1');
   if (d.midi) midiSend(d.midi, d.time);
   if (d.sectors) saveCard(d.sectors);
+  if (d.files && asked.has(d.number)) { asked.get(d.number)(Uint8Array.from(d.files)); asked.delete(d.number); }
   if (d.lcd && kind === 'lxr') { text = d.lcd; drawText(); }
   if (d.ready) {
     font = d.font;
@@ -613,22 +634,12 @@ $('erase').onclick = async () => {
     $('erase').textContent = 'Really delete all kits and patterns in this page?';
   }
 };
-$('card').onclick = () => $('folder').click();
-// the LXR's file system has short names (8.3) only
-function shortName(name, used) {
-  const dot = name.lastIndexOf('.');
-  let base = (dot > 0 ? name.slice(0, dot) : name).toUpperCase(), end = dot > 0 ? name.slice(dot + 1).toUpperCase().slice(0, 3) : '';
-  const clean = base.replace(/[^A-Z0-9_\-!#$%&'()@^`{}~]/g, '');
-  const make = (b) => end ? b + '.' + end : b;
-  let out = make(clean);
-  if (clean !== base || clean.length > 8)
-    for (let i = 1; used.has(out = make(clean.slice(0, i > 9 ? 5 : 6) + '~' + i)); i++);
-  used.add(out);
-  return out;
-}
+$('card').onclick = () => { folderFor = 'card'; $('folder').click(); };
 $('folder').onchange = async () => {
   const list = [...$('folder').files];
   $('folder').value = '';
+  if (folderFor === 'project') { projectAction(async () => openProjects(findProjects(await Promise.all(list.filter((f) => f.size <= FILES.LARGEST).map(async (f) =>
+    [f.webkitRelativePath, new Uint8Array(await f.arrayBuffer())]))))); return; }
   $('card').blur();
   const tree = { dirs: [], files: [] }, names = new Map([['', { path: '', used: new Set() }]]);
   let size = 0, skipped = 0;
@@ -648,10 +659,134 @@ $('folder').onchange = async () => {
       else tree.files.push([path, new Uint8Array(await f.arrayBuffer())]);
     }
   }
-  if (!tree.dirs.some((d) => /^\/PROJ\d\d$/.test(d))) { say('No projects (folders proj00, proj01 ...) in there. Choose the card itself or a copy of all its files.'); return; }
+  if (!tree.dirs.some((d) => /^\/PROJ\d\d$/.test(d))) { say('No folders proj00, proj01 ... in there. For a single project use "Open a project folder".'); return; }
   say(tree.files.length + ' files loaded into this page.' + (skipped ? ' ' + skipped + ' did not fit (long samples).' : ''));
   run(tree);
 };
+
+// ---------------------------------------------------------------- single projects: projects.js
+let folderFor = 'card';
+const asked = new Map();
+let askedNumber = 0;
+const note = (text) => { $('projectnote').textContent = text; };
+const toFirmware = (d) => new Promise((done, fail) => {
+  const number = ++askedNumber, timer = setTimeout(() => { asked.delete(number); fail(new Error('the firmware in this page does not answer')); }, 20000);
+  asked.set(number, (a) => { clearTimeout(timer); done(a); });
+  send({ ...d, number });
+});
+const here = new Projects((files) => toFirmware({ files }));
+const two = (n) => String(n).padStart(2, '0');
+
+// a question with a place for each project. names: text or null (empty). Returns its number, the text of an answer or null
+function ask(text, names, answers = [], onlyFull = false) {
+  $('asktext').textContent = text;
+  const button = (parent, label, value, close) => {
+    const b = document.createElement('button');
+    b.append(...label);
+    b.onclick = () => close(value);
+    $(parent).append(b);
+    return b;
+  };
+  $('places').replaceChildren();
+  $('answers').replaceChildren();
+  return new Promise((done) => {
+    const close = (value) => { $('ask').oncancel = null; $('ask').close(); done(value); };
+    names.forEach((name, i) => {
+      const number = document.createElement('b');
+      number.textContent = i;		// as the LXR counts them
+      const b = button('places', [number, name === null ? 'empty' : name], i, close);
+      b.classList.toggle('empty', name === null);
+      b.disabled = onlyFull && name === null;
+    });
+    for (const a of answers) button('answers', [a], a, close);
+    button('answers', ['Cancel'], null, close);
+    $('ask').oncancel = (e) => { e.preventDefault(); close(null); };
+    $('ask').showModal();
+  });
+}
+const sure = async (place, name, where) => name === null || await ask(`Place ${place} ${where} holds "${name}". Replace it?`, [], ['Replace']) === 'Replace';
+
+let isBusy = false;
+async function projectAction(action) {
+  if (isBusy) return;
+  if (!node) { note('Turn on one of the two panels first.'); scrollTo(0, 0); return; }
+  isBusy = true;
+  for (const b of $('projects').querySelectorAll('button')) b.disabled = true;
+  try { await action(); } catch (e) { note('That did not work: ' + e.message + '.'); }
+  for (const b of $('projects').querySelectorAll('button')) b.disabled = false;
+  isBusy = false;
+}
+const percent = (text) => (part) => note(`${text} ${Math.round(part * 100)} %`);
+
+async function intoPage(files, place) {
+  const { patterns } = await here.hello();
+  await here.write(place, projectFor(files, patterns).files);
+  if ((await toFirmware({ open: place }))[0]) throw new Error('the project could not be opened');
+}
+async function openProjects(found) {	// from findProjects()
+  if (!found.length) { note('There is no project in there. Choose a folder such as proj05 from the SD card, with files like 01-NAME.SND and 01-NAME.PAT.'); return; }
+  let which = 0;
+  if (found.length > 1) which = await ask('Which project?', found.map((f) => `${f.folder} ${projectName(f.files)}`));
+  if (which === null) return;
+  const name = projectName(found[which].files), names = await here.names();
+  const place = await ask(`Where in this page shall "${name}" go?`, names);
+  if (place === null || !await sure(place, names[place], 'in this page')) return;
+  await intoPage(found[which].files, place);
+  note(`"${name}" is open, on place ${place} of this page.`);
+}
+$('openfolder').onclick = () => { folderFor = 'project'; $('folder').click(); };
+$('openzip').onclick = () => $('zipfile').click();
+$('zipfile').onchange = () => {
+  const file = $('zipfile').files[0];
+  projectAction(async () => { if (file) await openProjects(findProjects(await unzip(new Uint8Array(await file.arrayBuffer())))); });
+  $('zipfile').value = '';
+};
+$('savezip').onclick = () => projectAction(async () => {
+  const names = await here.names(), place = await ask('Which project of this page? It is saved as you last saved it with SAVE + PROJECT.', names, [], true);
+  if (place === null) return;
+  const folder = 'proj' + two(place), files = projectFor(await here.read(place), Infinity).files, link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([zip(files.map(([name, data]) => [folder + '/' + name, data]))], { type: 'application/zip' }));
+  link.download = `${folder}-${names[place].replace(/[^A-Za-z0-9_-]+/g, '_')}.zip`;
+  link.click();
+  note(`Saved ${link.download}. For an LXR-02, unpack it and put the folder ${folder} on the SD card: it is project ${place} there.`);
+});
+
+async function withFm1(action) {
+  note('Looking for the FM-1 ... If the browser asks, allow MIDI.');
+  if (!navigator.requestMIDIAccess) throw new Error('this browser has no MIDI. Chrome, Edge and Brave have it');
+  let access;
+  try { access = await navigator.requestMIDIAccess({ sysex: true }); } catch (e) { throw new Error('the browser did not give access to MIDI (' + e.message + ')'); }
+  const fm1 = await findFm1(access);
+  if (!fm1) throw new Error('no FM-1 with OLXR2+boris 0.21 or later answers. Is it connected by USB and switched on, and "Memory to USB" closed');
+  try { await action(fm1); } finally { fm1.close(); }
+}
+$('loadfm1').onclick = () => projectAction(() => withFm1(async (fm1) => {
+  const names = await fm1.names(), from = await ask('Which project of the FM-1?', names, ['All of them'], true), own = await here.names();
+  if (from === null) { note(''); return; }
+  if (from !== 'All of them') {
+    const files = await fm1.read(from, percent(`Loading "${names[from]}" from the FM-1 ...`));
+    const to = await ask(`Where in this page shall "${names[from]}" go?`, own);
+    if (to === null || !await sure(to, own[to], 'in this page')) { note(''); return; }
+    await intoPage(files, to);
+    note(`"${names[from]}" is open, on place ${to} of this page.`);
+    return;
+  }
+  const full = names.map((n, i) => i).filter((i) => names[i] !== null), over = full.filter((i) => own[i] !== null);
+  if (over.length && await ask(`This replaces in this page: ${over.map((i) => `${i} "${own[i]}"`).join(', ')}. Go on?`, [], ['Replace']) !== 'Replace') { note(''); return; }
+  for (const i of full) await intoPage(await fm1.read(i, percent(`Loading "${names[i]}" from the FM-1 ...`)), i);
+  note(`${full.length} projects loaded from the FM-1, on the same places.`);
+}));
+$('savefm1').onclick = () => projectAction(() => withFm1(async (fm1) => {
+  const own = await here.names(), from = await ask('Which project of this page? It is sent as you last saved it with SAVE + PROJECT.', own, [], true);
+  if (from === null) { note(''); return; }
+  const { patterns } = await fm1.hello(), names = await fm1.names(), to = await ask(`Where on the FM-1 shall "${own[from]}" go?`, names);
+  if (to === null || !await sure(to, names[to], 'on the FM-1')) { note(''); return; }
+  const { files, left } = projectFor(await here.read(from), patterns);
+  await fm1.write(to, files, percent(`Saving "${own[from]}" to the FM-1 ...`));
+  const { used } = await fm1.hello();
+  note(`"${own[from]}" is project ${to} on the FM-1 now: open it there with LOAD + PROJECT. The FM-1's memory is ${used} % full.`
+    + (left ? ` It has room for ${patterns} patterns: ${left} of the patterns after that are not empty and stayed here.` : ''));
+}));
 
 const fit = () => { panel.style.transform = `scale(${$('fit').clientWidth / 1200})`; };
 addEventListener('resize', fit);

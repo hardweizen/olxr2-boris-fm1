@@ -47,6 +47,11 @@ class Machine {
     }
     return this.x.transfer_close() || error;
   }
+  // a request for the projects: web/projects.js, src/fm1_files.c
+  files(bytes) {
+    this.bytes(this.x.files_request(), bytes.length).set(bytes);
+    return this.bytes(this.x.files_answer(), this.x.files(bytes.length)).slice();
+  }
   takeChanges() {
     const changes = [];
     for (let n = -1; (n = this.x.disk_nextChanged(n + 1)) >= 0;)
@@ -126,6 +131,8 @@ class Host {
     else if (d.encoder !== undefined) this.m.x.encoder(d.encoder, d.steps);
     else if (d.midi) this.m.x.midi_in(d.midi[0], d.midi[1] || 0, d.midi[2] || 0, d.toSelected ? 1 : 0);
     else if (d.fader !== undefined) this.m.x.fader(d.fader, d.value);
+    else if (d.files) this.post({ files: this.m.files(d.files), number: d.number });
+    else if (d.open !== undefined) this.post({ files: [this.m.x.project_open(d.open) ? 1 : 0], number: d.number });
     else if (d.volume !== undefined) this.m.volume = d.volume;
   }
   process(left, right, time) {	// time: of the first frame, in seconds
