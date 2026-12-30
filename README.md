@@ -32,7 +32,7 @@ Open `olxr2-boris-fm1-installer.html` in Chrome or Edge, connect the FM-1 by USB
 If a firmware crashes before the page can reach the FM-1 (0.18 and 0.19 do, don't install them), `olxr2-boris-fm1-<version>-rescue.py` writes this one
 through the chip's own update mode. After four failed starts in a row, without switching off in between, the FM-1 goes there by itself. On Linux, with
 `python3-usb` installed: `sudo python3 olxr2-boris-fm1-<version>-rescue.py`. It saves the whole memory to a file first and asks before it writes.
-It is made by `device/rescue.py PACKAGE.fwsc VERSION OUT.py` and tested by `device/test/rescue_test.py`, not yet on a real FM-1.
+It is made by `device/rescue.py PACKAGE.fwsc VERSION OUT.py` and tested by `device/test/rescue_test.py`; it brought a real FM-1 back from 0.19.
 
 ## How it is built
 
