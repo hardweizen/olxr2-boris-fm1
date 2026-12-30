@@ -24,5 +24,5 @@
 - `device/flashdisk.c` has its own test on the PC: `device/test/flashdisk_test.c`.
 - Before a commit: `web/build.sh && node test/run.js`, and for the device the simulator with `device/test/first.txt` and `device/test/fuzz.py`.
 - `docs/BUILDING.md` has the build steps and the differences in detail, the README only the short version. Release texts: `.github/releases/`.
-- As long as the version is a beta (`0.22b`), README and every release text have the beta note word for word, as in the LXR's repository.
-  `build.py --release` takes no letters: 0.22b is the package 0.22. Releases are named "OLXR2+boris for the FM-1 <version> - <changes>".
+- As long as the version is a beta (`0.22.1b`), README and every release text have the beta note word for word, as in the LXR's repository.
+  `build.py --release` takes no letters: 0.22.1b is the package 0.22.1. Releases are named "OLXR2+boris for the FM-1 <version> - <changes>".
