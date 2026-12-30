@@ -5,6 +5,7 @@
  * Copyright (C) 2026 OLXR2+boris contributors
  * SPDX-License-Identifier: GPL-3.0-only
  */
+#define FM1_INCLUDES_MENU		//(device/prepare.py: menu.c is empty without it)
 #include "../lxr/Core/Src/menu/menu.c"
 #include "fm1.h"
 #include <ctype.h>
@@ -184,6 +185,7 @@ static void fm1_countScreens(uint8_t* shown, uint8_t* all)
 	}
 }
 
+uint8_t fm1_shownLoad;
 void fm1_menuHeader(char* line)
 {
 	static const char* const subPages[] = { "OSC", "AEG", "MOD", "FM", "CLICK", "FILTER", "LFO", "MIX", "MIX" };
@@ -234,7 +236,9 @@ void fm1_menuHeader(char* line)
 
 	char tempo[4];
 	const uint8_t bpm = activeParameters[PAR_BPM];
-	if(bpm < 2)
+	if(fm1_shownLoad)
+		snprintf(tempo, sizeof(tempo), fm1_shownLoad < 100 ? "%2u%%" : "%3u", fm1_shownLoad);
+	else if(bpm < 2)
 		strcpy(tempo, bpm ? "MID" : "EXT");
 	else
 		snprintf(tempo, sizeof(tempo), "%3u", bpm);

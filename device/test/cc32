@@ -1,0 +1,7 @@
+#!/bin/sh
+# The simulator's compiler (CC=device/test/cc32): gcc for 32 bit, as the LXR keeps addresses in uint32_t. Needs gcc-multilib.
+for a; do
+	shift
+	case "$a" in -Xclang|-cl-single-precision-constant) ;; *) set -- "$@" "$a" ;; esac
+done
+exec gcc -m32 -msse2 -mfpmath=sse -fsingle-precision-constant -D__fp16=_Float16 $SIM_CFLAGS "$@"

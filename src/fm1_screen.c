@@ -129,9 +129,11 @@ static void screen_edit(const char* name, const char* value)
 	screen_line(&value[from], len - from, 2, 1, -1);
 }
 
-uint8_t fm1_screenUpdate(void)
+static struct ScreenText { char lcd[2][16], header[21]; uint8_t cursor, layout; } shown;
+
+uint8_t fm1_screenTake(void)
 {
-	static struct { char lcd[2][16], header[21]; uint8_t cursor, layout; } shown, now;
+	static struct ScreenText now;
 	const uint8_t layout = fm1_menuLayout();
 	if(layout == FM1_LAYOUT_WAIT)
 		return 0;
@@ -142,16 +144,20 @@ uint8_t fm1_screenUpdate(void)
 	if(memcmp(&now, &shown, sizeof(now)) == 0)
 		return 0;
 	shown = now;
+	return 1;
+}
 
+void fm1_screenDraw(void)
+{
 	fm1_fill(0, 0, FM1_SCREEN, FM1_SCREEN, 0);
-	screen_text(now.header, 20, 1, 5, 2, RED_TOP);
-	if(layout == FM1_LAYOUT_COLUMNS)
+	screen_text(shown.header, 20, 1, 5, 2, RED_TOP);
+	if(shown.layout == FM1_LAYOUT_COLUMNS)
 	{
 		for(int i=0;i<4;i++)
 		{
-			screen_line(&now.lcd[0][4*i], 3, i, 0, -1);
+			screen_line(&shown.lcd[0][4*i], 3, i, 0, -1);
 			//three characters, "+-24" has four
-			const char* value = &now.lcd[1][4*i];
+			const char* value = &shown.lcd[1][4*i];
 			int len = screen_trimmed(value, 4);
 			while(len && *value == ' ')
 			{
@@ -161,13 +167,20 @@ uint8_t fm1_screenUpdate(void)
 			screen_line(value, len, i, 1, -1);
 		}
 	}
-	else if(layout == FM1_LAYOUT_EDIT)
-		screen_edit(now.lcd[0], now.lcd[1]);
+	else if(shown.layout == FM1_LAYOUT_EDIT)
+		screen_edit(shown.lcd[0], shown.lcd[1]);
 	else
 	{
-		const int cursor = now.cursor & 0x80 ? now.cursor & 0x1F : -1;
-		screen_halves(now.lcd[0], 0, cursor >= 16 ? -1 : cursor);
-		screen_halves(now.lcd[1], 2, cursor >= 16 ? cursor - 16 : -1);
+		const int cursor = shown.cursor & 0x80 ? shown.cursor & 0x1F : -1;
+		screen_halves(shown.lcd[0], 0, cursor >= 16 ? -1 : cursor);
+		screen_halves(shown.lcd[1], 2, cursor >= 16 ? cursor - 16 : -1);
 	}
+}
+
+uint8_t fm1_screenUpdate(void)
+{
+	if(!fm1_screenTake())
+		return 0;
+	fm1_screenDraw();
 	return 1;
 }

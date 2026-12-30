@@ -1,0 +1,29 @@
+/*
+ * OLXR2+boris as an app of fm1-base: its settings and the functions that the platform calls.
+ *
+ * Copyright (C) 2026 OLXR2+boris contributors
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+#pragma once
+#include <stdint.h>
+#include "plat.h"
+
+#define APP_NAME "OLXR2+BORIS"
+#define APP_SPLASH_RGB RGB(255, 42, 28)
+#define APP_BLOCK 256u					/* four blocks of the LXR */
+#define APP_CANVAS_PX (240u * 48u)		/* the display is drawn in five strips */
+
+/* nothing of the LXR is saved yet: only the platform's calibration of the panel */
+enum { OBJ_PANEL, OBJ_NOBJ };
+#define APP_STORE_MAP {0xDC000u}
+
+void app_init(void);
+void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);
+void app_panic(void);
+void app_ui_init(void);
+void app_frame(void);
+void app_input_only(void);
+void app_say(const char *a, const char *b);
+
+#define APP_HOST_EXPECT
+int app_expect(const char *what, int *got);

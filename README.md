@@ -3,7 +3,8 @@
 The drum machine firmware [OLXR2+boris](https://github.com/hardweizen/OLXR2-boris) for the Erica Synths LXR-02, on the M-VAVE FM-1. Same
 sound, same sequencer, same menus and as close to the original layout as the FM-1's panel allows.
 
-**State: version 0.15, browser only.** There is nothing to install on an FM-1 yet.
+**State: version 0.16.** The browser version is complete. For the FM-1 itself there is a first test version: sound, display, buttons and USB MIDI,
+**without saving anything**, and not yet tried on an FM-1 by us.
 
 > Not official Erica Synths or M-VAVE firmware, and not affiliated with or approved by either.
 
@@ -23,18 +24,35 @@ for permission. Notes, CCs, NRPNs and clock in both directions, see the [cheat s
 Five wavetables for the engine `wavetable` come with it (`waves/`, made by `make_wavetables.py`): vowels, crackle, hard sync, glass, dirt. They are put
 on the page's card if it has no folder `wavetable`; with files of your own in there, yours are used.
 
+## On an FM-1 (test version)
+
+Open `olxr2-boris-fm1-installer.html` in Chrome or Edge, connect the FM-1 by USB, press **Install**. The same page puts M-VAVE's firmware back
+(**Back to the stock firmware**, with the file from M-VAVE's site). What M-VAVE's firmware has saved on the FM-1 may be lost.
+
 ## How it is built
 
 - `lxr/` is the LXR firmware as a submodule. Its sources are compiled **unchanged**.
-- `src/` is the FM-1: panel, display. The device's firmware will use the same files.
+- `src/` is the FM-1: panel, display. The browser and the device use the same files.
 - `web/` takes the place of the LXR's hardware in the browser and packs everything into one file.
-- `fm1-base/` is the FM-1's hardware layer, for the device. Not used yet.
+- `device/` does the same for the FM-1 itself. `prepare.py` copies the LXR's sources and changes the few places that don't fit (memory, compiler).
+- `fm1-base/` is the FM-1's hardware layer.
 
 ```
 git clone --recurse-submodules https://github.com/hardweizen/olxr2-boris-fm1
 sudo apt install clang lld wasi-libc libclang-rt-18-dev-wasm32 nodejs
 web/build.sh          # build/olxr2-boris-fm1.html
 node test/run.js      # plays the firmware without a browser
+```
+
+For the FM-1 (the compiler comes from JieLi, Linux or Docker):
+
+```
+fm1-base/tools/setup_toolchain.sh --only jieli,ac79-sdk
+python3 fm1-base/tools/build.py device --release $(cat VERSION)
+python3 device/installer.py device/build/olxr2-boris-fm1-$(cat VERSION).fwsc $(cat VERSION) build/olxr2-boris-fm1-installer.html
+# the simulator, with a script of button presses (gcc-multilib):
+CC=device/test/cc32 python3 fm1-base/tools/build.py device --host
+device/build/host/olxr2-boris-fm1_host device/test/first.txt /tmp
 ```
 
 ### A newer LXR version
@@ -48,11 +66,11 @@ shows in the browser.
 
 ## What is different from the LXR
 
-- No SD card on the FM-1. The browser version still has one in memory, so the engine `stream` is there too. It will be missing on the device.
-- 64 patterns in the browser, 32 planned for the device (memory).
+- No SD card on the FM-1. The browser version still has one in memory, so the engine `stream` is there too. On the device it is silent.
+- 64 patterns in the browser, 32 on the device (memory).
 - One stereo output: everything plays there, whatever `out` says (`off` stays off).
 - The encoder goes round: after the last screen comes the first one.
 - No faders: all voices at full level, `vol` on the MIX page sets them.
-- No screensaver, no USB audio, no MIDI in the browser.
+- No screensaver, no USB audio.
 
 Licences: [NOTICE.md](NOTICE.md)

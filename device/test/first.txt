@@ -1,0 +1,26 @@
+wait 1500
+shot start.png
+wav out.wav
+key w0 down
+wait 60
+key w0 up
+wait 60
+key w4 down
+wait 60
+key w4 up
+wait 60
+key w8 down
+wait 60
+key w8 up
+tap PLAY
+wait 3000
+shot play.png
+leds
+turn K1 5
+wait 1200
+shot knob.png
+tap ARP
+wait 200
+shot lfo.png
+expect gaps 0
+wavstop

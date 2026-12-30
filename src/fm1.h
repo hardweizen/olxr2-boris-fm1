@@ -37,6 +37,9 @@ uint8_t fm1_isPushed(void);
 #define FM1_SCREEN 240
 /** draws the display if something on it has changed; returns 1 if it did */
 uint8_t fm1_screenUpdate(void);
+/** the same in two steps: takes over the LXR's text, returns 1 if it is new; draws the text taken last */
+uint8_t fm1_screenTake(void);
+void fm1_screenDraw(void);
 /** given by the platform: a filled rectangle, colour as RGB565 */
 void fm1_fill(int x, int y, int w, int h, uint16_t colour);
 
@@ -51,6 +54,8 @@ enum Fm1Layout { FM1_LAYOUT_WAIT, FM1_LAYOUT_COLUMNS, FM1_LAYOUT_EDIT, FM1_LAYOU
 uint8_t fm1_menuLayout(void);
 /** the thin line on top, 20 characters */
 void fm1_menuHeader(char* line);
+/** test versions for the device: the processor load in percent, shown instead of the tempo. 0: the tempo */
+extern uint8_t fm1_shownLoad;
 /** the LXR's button for OSC: SELECT1, or SELECT5 for its last screen, CLICK */
 uint8_t fm1_menuOscButton(void);
 uint8_t fm1_menuIsKitList(void);

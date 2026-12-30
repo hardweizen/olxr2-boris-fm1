@@ -1,0 +1,30 @@
+/*
+ * The LXR for the FM-1's app (app.c): everything in here may be called while the audio interrupt runs the LXR.
+ *
+ * Copyright (C) 2026 OLXR2+boris contributors
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+#ifndef LXR_H
+#define LXR_H
+#include <stdint.h>
+
+/* before the audio starts */
+void lxr_init(uint32_t seed);
+/* audio interrupt: the whole LXR (sequencer, menu, sound) for n frames, n a multiple of 64 */
+void lxr_render(int32_t* lr, uint32_t n, uint32_t gain_q12);
+void lxr_midiIn(uint32_t status, uint32_t data1, uint32_t data2);
+/* main loop: what the player does; the LXR gets it with the next block. FM1_... of src/fm1.h */
+void lxr_button(uint8_t button, uint8_t isPressed);
+void lxr_encoder(uint8_t encoder, int8_t steps);
+/* bit n: button or key n of enum Fm1Button is lit */
+uint64_t lxr_lights(void);
+/* 1: there is a new picture. Draw it with fm1_screenDraw(), then call lxr_screenDone() */
+int lxr_screenIsNew(void);
+void lxr_screenDone(void);
+/* the processor load, and how often the sound was late since the start (the "u" of the CPU meter) */
+void lxr_setLoad(uint32_t percent, uint32_t numUnderruns);
+
+/* given by app.c */
+uint32_t app_ticks24(void);			/* 24 MHz */
+void app_midiOut(uint32_t status, uint32_t data1, uint32_t data2);
+#endif

@@ -1,4 +1,4 @@
-# Cheat sheet: OLXR2+boris for the FM-1 0.15
+# Cheat sheet: OLXR2+boris for the FM-1 0.16
 
 Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsheet.md). Here is where it is on the FM-1.
 
@@ -33,7 +33,17 @@ Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsh
 
 - The four columns of the LXR are four rows. The selected setting is in capitals.
 - Line on top: voice, engine, page, screen, tempo (`EXT` / `MID`: external clock).
+- On the device, the processor load is there instead of the tempo: the highest of the last second. SHIFT + PROJECT opens the LXR's CPU pages,
+  SHIFT + MORPH there resets the peaks.
 - PUSH shows a setting with its full name, value and unit in four rows.
+
+## On the device (first test version)
+
+- Nothing is saved: after switching off, kits, patterns and settings are back at the start. LOAD and SAVE find no card.
+- 32 patterns. The engines `stream` and `wavetable` have no files and are silent.
+- MIDI over USB in both directions.
+- The sound pauses in small pieces when the load goes beyond 92 %, so that buttons and display keep working.
+- Two crashes in a row while starting: SAFE MODE, from which a firmware can be installed. PLAY tries again.
 
 ## Browser version
 
