@@ -13,6 +13,7 @@ without any warranty.
 | `lxr/` (submodule), the LXR firmware OLXR2+boris | GPL-3.0-only with additional terms and third-party parts, see its `NOTICE.md` |
 | `fm1-base/` (submodule), hardware layer of the FM-1 | MPL-2.0 and others, see its `LICENSING.md` |
 | start-up files in the installer and rescue file (`uboot.boot`, `cfg_tool.bin`, `eq_cfg_hw.bin`), from JieLi's AC79 SDK, Copyright (c) Zhuhai Jieli Technology Co., Ltd.; not in this repository, taken from the SDK when building | Apache-2.0, see [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt) and fm1-base's `LICENSING.md` |
+| `waves/`, the five wavetables: made from scratch for this firmware, calculated by `waves/make_wavetables.py` without any samples | GPL-3.0-only |
 | `src/font.h`, display font from [luma.core](https://github.com/rm-hull/luma.core) | MIT, below |
 
 The MIT License (MIT)
