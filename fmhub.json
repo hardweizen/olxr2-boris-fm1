@@ -10,5 +10,6 @@
   "cheat": "https://hardweizen.github.io/olxr2-boris-fm1/manual/",
   "image": "docs/card.png",
   "color": "#FF2A1C",
-  "sounds": "licensed: Erica Synths LXR firmware (its crash cymbal is CC0), GPL-3.0"
+  "sounds": "licensed: Erica Synths LXR firmware (its crash cymbal is CC0), GPL-3.0",
+  "verify": "hub-e0297241"
 }
