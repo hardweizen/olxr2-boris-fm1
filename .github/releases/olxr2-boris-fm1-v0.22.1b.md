@@ -24,3 +24,5 @@ All of it is described in the [README](https://github.com/hardweizen/olxr2-boris
 2. For a real FM-1, connect it by USB and press **Install** at the bottom of the page. What M-VAVE's firmware has saved on it may be lost.
 
 `olxr2-boris-fm1-0.22.1b-rescue.py` is only needed if the FM-1 no longer starts. The page says how to use it, on Linux.
+
+`olxr2-boris-fm1-0.22.1b.fwsc` is the firmware alone, for The Firmware Hub and other installers. The page has it inside already.
