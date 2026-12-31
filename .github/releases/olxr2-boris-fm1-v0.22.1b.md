@@ -4,6 +4,8 @@ Not official Erica Synths or M-VAVE firmware; you install it at your own risk.
 **This is a beta release.** It is not recommended to be used in an actual live show, though the author personally doesn't care and does it anyway.
 If you notice any strange or faulty behaviour please get in touch so we can fix it.
 
+**[Play it in the browser](https://hardweizen.github.io/olxr2-boris-fm1/synth/)**, nothing to install · [Manual](https://hardweizen.github.io/olxr2-boris-fm1/manual/)
+
 ## First public version
 
 - **The LXR-02's drum machine on the FM-1:** same sound, sequencer and menus as OLXR2+boris 1.06b.
@@ -17,7 +19,10 @@ All of it is described in the [README](https://github.com/hardweizen/olxr2-boris
 
 ## Try it, install it
 
-1. Download `olxr2-boris-fm1-0.22.1b.html` below and open it in Chrome, Edge or Brave. That is the web version already.
+1. Open [the web version](https://hardweizen.github.io/olxr2-boris-fm1/synth/) in Chrome, Edge or Brave. To have it without internet, download
+   `olxr2-boris-fm1-0.22.1b.html` below and open it with a double click.
 2. For a real FM-1, connect it by USB and press **Install** at the bottom of the page. What M-VAVE's firmware has saved on it may be lost.
 
 `olxr2-boris-fm1-0.22.1b-rescue.py` is only needed if the FM-1 no longer starts. The page says how to use it, on Linux.
+
+`olxr2-boris-fm1-0.22.1b.fwsc` is the firmware alone, for The Firmware Hub and other installers. The page has it inside already.
