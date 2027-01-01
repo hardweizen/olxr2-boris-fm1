@@ -8,7 +8,7 @@ I="-Idevice -Idevice/libc -Idevice/build/port/src -I$P/Core/Inc -Ilxr/Drivers/CM
 -Ilxr/Drivers/STM32F7xx_HAL_Driver/Inc -Ilxr/Middlewares/JS/STM32_USB_Device_Library/Core/Inc -Ilxr/Middlewares/JS/STM32_USB_Device_Library/Class/CDC/Inc
 -Ilxr/USB_DEVICE_MIDI/Target -Ilxr/USB_DEVICE_MIDI/App -I$P/FATFS/App -I$P/FATFS/Target -I$P/Middlewares/Third_Party/FatFs/src -Ifm1-base/include"
 I=$(echo $I)
-SRC="$(find device/build/port -name '*.c') device/libc.c device/platform.c"
+SRC="$(find device/build/port -name '*.c') device/libc.c device/platform.c device/flashdisk.c"
 for f in $SRC; do o=$D/$(echo "$f" | tr / _).o; [ "$o" -nt "$f" ] || echo "device/test/cc32 $F $I -c $f -o $o"; done | xargs -P8 -I{} sh -c '{}' || exit 1
 device/test/cc32 $F $I -c device/test/cost.c -o $D/cost.main.o || exit 1
 gcc -m32 $D/*.o -lm -o $D/cost || exit 1

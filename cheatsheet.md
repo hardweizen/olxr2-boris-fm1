@@ -1,4 +1,4 @@
-# Cheat sheet: OLXR2+boris for the FM-1 0.22.1b
+# Cheat sheet: OLXR2+boris for the FM-1 0.25b
 
 Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsheet.md). Here is where it is on the FM-1.
 
@@ -18,6 +18,8 @@ Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsh
 | voices 1-7 | first seven black keys |
 | BAR -, BAR + | 9th and 10th black key |
 | encoder push | 11th black key (PUSH) |
+| SHIFT + PERF | hold OCT-, press SAVE. Then let go of both: white keys = [selected breaks](lxr/cheatsheet.md#selected-breaks-shift--perf-hold-steps), KNOB 4 = [`mov`](lxr/cheatsheet.md#rotate-a-track-shift--perf-first-screen) |
+| SHIFT + RELOAD (back to the saved pattern, `mov` is 0) | hold OCT-, press the 13th white key |
 
 ## Knobs
 

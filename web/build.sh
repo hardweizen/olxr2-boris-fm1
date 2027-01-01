@@ -16,7 +16,7 @@ INC="-Isrc -I$L/Core/Inc -I$L/Drivers/CMSIS/Include -I$L/Drivers/CMSIS/Device/ST
 	-I$L/Middlewares/JS/STM32_USB_Device_Library/Class/CDC/Inc -I$L/USB_DEVICE_MIDI/Target -I$L/USB_DEVICE_MIDI/App
 	-I$L/FATFS/App -I$L/FATFS/Target -I$L/Middlewares/Third_Party/FatFs/src -I$L/Middlewares/Third_Party/TinyUSB/src"
 # -fno-common: clang 18 crashes without it. half arguments: the LXR passes __fp16 by value
-FLAGS="--target=wasm32-wasi -O2 -DSTM32F765xx -DUSE_HAL_DRIVER -DFIRMWARE_NAME=\"OLXR2+boris\" -fno-strict-aliasing
+FLAGS="--target=wasm32-wasi -O2 -DSTM32F765xx -DUSE_HAL_DRIVER -DMOVE_DETENT=1 -DFIRMWARE_NAME=\"OLXR2+boris\" -fno-strict-aliasing
 	-ffp-contract=off -fno-common -Xclang -fnative-half-arguments-and-returns -include web/shim.h"
 
 # the LXR's sources without its drivers; menu.c comes in through src/fm1_menu.c

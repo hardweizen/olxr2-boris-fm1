@@ -123,7 +123,7 @@ const tests = {
     m.tap(B.MIX); round('MIX', 3);
     m.tap(B.PERF); round('PERF', 3);
     m.with(B.SHIFT, B.PERF); round('TRACK', 3);
-    m.with(B.SHIFT, step(15)); round('EFFECT', 4);
+    m.with(B.SHIFT, step(15)); round('EFFECT', 5);
     m.with(B.SHIFT, step(12)); round('CONFIG', 5);
     for (let v = 4; v <= 7; v++) { m.tap(B.VOICE); m.tap(voice(v)); m.tap(B.OSC); round('OSC voice ' + v, 2); }
     // the arrow keys: left and right are SELECT, up raises the value also after PUSH
@@ -229,6 +229,89 @@ const tests = {
       assert.equal(m.bottom(), value);
       assert.equal(dark(), 2, engine + ', released');
     }
+  },
+  'SHIFT + PERF: held steps play alone, knob 4 rotates a track'() {
+    const m = machine();
+    let now = 0;
+    // the times of the hits in 1/16 (bpm 120), by the jumps of the loudness
+    const hits = (bars) => {
+      const l = new Float32Array(221), r = new Float32Array(221), out = [];
+      let before = 1, last = -9;
+      for (let i = 0; i < bars * 400; i++, now += 221 / 44100) {
+        m.render(l, r);
+        const e = Math.max(...l.map(Math.abs));
+        if (e > 0.01 && e > 3 * before && now - last > 0.06) out.push((last = now) * 8);
+        before = e;
+      }
+      return out;
+    };
+    const wait = (s) => { m.run(s); now += s; };
+    const gaps = (h) => h.slice(1).map((t, i) => Math.round(t - h[i])).join();
+    m.tap(voice(6));
+    m.tap(step(1));
+    m.with(B.SHIFT, B.PERF);
+    assert.match(m.top(), /^len stp rot mov/i);
+    m.tap(B.PLAY);
+    now = 0;
+    const plain = hits(4);
+    assert.equal(gaps(plain), '16,16,16');
+    for (const s of [1, 5, 7]) { m.x.button(step(s), 1); wait(0.03); }
+    wait(0.5);
+    assert.match(gaps(hits(1)), /^3,3,3,3/);
+    m.x.button(step(5), 0); wait(0.5);
+    assert.match(gaps(hits(1)), /^2,2,2,2/);
+    m.x.button(step(7), 0); wait(0.5);
+    assert.match(gaps(hits(1)), /^1,1,1,1,1,1/);
+    m.x.button(step(1), 0); wait(0.5);
+    // back where it would have been
+    const phase = (h) => Math.round(((h - plain[0]) % 16 + 16) % 16) % 16;
+    const after = hits(3);
+    assert.equal(gaps(after).split(',')[0], '16');
+    assert.equal(phase(after[0]), 0);
+    const turn = (n) => { m.x.encoder(KNOB1 + 3, n); wait(2.1); };
+    turn(1); assert.match(m.bottom(), / 0 *$/, 'the first click away from 0');
+    turn(3); assert.match(m.bottom(), / 3 *$/);
+    assert.equal(phase(hits(2)[0]), 3);
+    turn(-20); assert.match(m.bottom(), / 0 *$/, 'a fast turn stops at 0');
+    turn(-20);
+    assert.match(m.bottom(), /-16 *$/);
+    assert.equal(phase(hits(2)[0]), 0);
+    turn(14); assert.match(m.bottom(), /- ?2 *$/);
+    assert.equal(phase(hits(2)[0]), 14);
+    m.with(B.SHIFT, step(13));
+    wait(2.1);
+    assert.match(m.bottom(), / 0 *$/, 'RELOAD');
+  },
+  'mov moves the steps and their lights, SAVE keeps them'() {
+    const m = machine();
+    const lit = () => [...Array(16).keys()].filter((i) => m.x.light(step(i + 1)) === 1).map((i) => i + 1).join();
+    const mov = (n) => { m.turn(KNOB1 + 3, n); m.run(0.2); };
+    for (const s of [1, 5, 15]) m.tap(step(s));
+    m.tap(voice(2));
+    m.tap(step(3));
+    m.tap(voice(1));
+    m.with(B.SHIFT, B.PERF);
+    assert.equal(lit(), '1,5,15');
+    mov(4);
+    assert.match(m.bottom(), / 3 *$/);
+    assert.equal(lit(), '2,4,8');
+    m.tap(voice(2));
+    assert.match(m.bottom(), / 0 *$/, 'the other track');
+    assert.equal(lit(), '3');
+    m.tap(voice(1));
+    assert.match(m.bottom(), / 3 *$/);
+    mov(-3);
+    assert.equal(lit(), '1,5,15', 'back at 0');
+    mov(-2);
+    assert.match(m.bottom(), /- ?1 *$/);
+    assert.equal(lit(), '4,14,16');
+    m.with(B.SAVE, step(16));
+    assert.match(m.top(), /^Save Pattern/);
+    for (let i = 0; i < 15; i++) m.tap(B.PUSH);	// goes through the name to OK
+    m.run(0.5);
+    m.with(B.SHIFT, B.PERF);
+    assert.match(m.bottom(), / 0 *$/, 'saved: that is 0 now');
+    assert.equal(lit(), '4,14,16');
   },
   'the wavetables that come with it are loaded and sound at every pos'() {
     assert.equal(waves.length, 5);
