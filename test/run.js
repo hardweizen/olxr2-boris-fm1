@@ -230,6 +230,58 @@ const tests = {
       assert.equal(dark(), 2, engine + ', released');
     }
   },
+  'SHIFT + PERF: held steps play alone, knob 4 rotates a track'() {
+    const m = machine();
+    let now = 0;
+    // the times of the hits in 1/16 (bpm 120), by the jumps of the loudness
+    const hits = (bars) => {
+      const l = new Float32Array(221), r = new Float32Array(221), out = [];
+      let before = 1, last = -9;
+      for (let i = 0; i < bars * 400; i++, now += 221 / 44100) {
+        m.render(l, r);
+        const e = Math.max(...l.map(Math.abs));
+        if (e > 0.01 && e > 3 * before && now - last > 0.06) out.push((last = now) * 8);
+        before = e;
+      }
+      return out;
+    };
+    const wait = (s) => { m.run(s); now += s; };
+    const gaps = (h) => h.slice(1).map((t, i) => Math.round(t - h[i])).join();
+    m.tap(voice(6));
+    m.tap(step(1));
+    m.with(B.SHIFT, B.PERF);
+    assert.match(m.top(), /^len stp rot mov/i);
+    m.tap(B.PLAY);
+    now = 0;
+    const plain = hits(4);
+    assert.equal(gaps(plain), '16,16,16');
+    for (const s of [1, 5, 7]) { m.x.button(step(s), 1); wait(0.03); }
+    wait(0.5);
+    assert.match(gaps(hits(1)), /^3,3,3,3/);
+    m.x.button(step(5), 0); wait(0.5);
+    assert.match(gaps(hits(1)), /^2,2,2,2/);
+    m.x.button(step(7), 0); wait(0.5);
+    assert.match(gaps(hits(1)), /^1,1,1,1,1,1/);
+    m.x.button(step(1), 0); wait(0.5);
+    // back where it would have been
+    const phase = (h) => Math.round(((h - plain[0]) % 16 + 16) % 16) % 16;
+    const after = hits(3);
+    assert.equal(gaps(after).split(',')[0], '16');
+    assert.equal(phase(after[0]), 0);
+    const turn = (n) => { m.x.encoder(KNOB1 + 3, n); wait(2.1); };
+    turn(1); assert.match(m.bottom(), / 0 *$/, 'the first click away from 0');
+    turn(3); assert.match(m.bottom(), / 3 *$/);
+    assert.equal(phase(hits(2)[0]), 3);
+    turn(-20); assert.match(m.bottom(), / 0 *$/, 'a fast turn stops at 0');
+    turn(-20);
+    assert.match(m.bottom(), /-16 *$/);
+    assert.equal(phase(hits(2)[0]), 0);
+    turn(14); assert.match(m.bottom(), /- ?2 *$/);
+    assert.equal(phase(hits(2)[0]), 14);
+    m.with(B.SHIFT, step(13));
+    wait(2.1);
+    assert.match(m.bottom(), / 0 *$/, 'RELOAD');
+  },
   'the wavetables that come with it are loaded and sound at every pos'() {
     assert.equal(waves.length, 5);
     const m = machine();

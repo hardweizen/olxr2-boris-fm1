@@ -63,9 +63,10 @@ int CodecInit()	{ return 0; }
 
 DWT_Type* fm1_dwt(void)
 {
-	static DWT_Type dwt;
-	*(volatile uint32_t*)&dwt.CYCCNT = app_ticks24() * 9;	//24 -> 216 MHz
-	return &dwt;
+	//only the first registers: the whole block would be 4 KB of RAM
+	static uint32_t dwt[offsetof(DWT_Type, CYCCNT) / 4 + 1];
+	*(volatile uint32_t*)&dwt[offsetof(DWT_Type, CYCCNT) / 4] = app_ticks24() * 9;	//24 -> 216 MHz
+	return (DWT_Type*)dwt;
 }
 uint32_t HAL_GetTick(void)			{ return systick_ticks / (TICKS_PER_SECOND / 1000); }
 uint32_t HAL_RCC_GetHCLKFreq(void)	{ return SystemCoreClock; }
