@@ -2,7 +2,7 @@
 
 I hate preparing things in advance, and my goldfish brain can't remember too many button combinations. So this manual is for people like me: enough to get a beat going right away, and the rest to look up when you need it.
 
-It covers the LXR-02 (version 1.06b), the FM-1 (0.22.1b) and the browser. It is the same firmware on all three, so there is one manual. Where something differs, it says so.
+It covers the LXR-02 (version 1.08b), the FM-1 (0.22.1b) and the browser. It is the same firmware on all three, so there is one manual. Where something differs, it says so.
 
 You don't need a device to follow along: [open the synth in your browser](https://hardweizen.github.io/olxr2-boris-fm1/synth/) and choose a panel.
 
@@ -318,6 +318,12 @@ Press PERF. The first two screens have the tempo `bpm`, the rate of the rolls, `
 | 16 | `Short` | cuts every sound short |
 
 Combine them. When you let go, the pattern is exactly where it would have been. Nothing is saved.
+
+### Play only some steps
+
+(LXR-02 from 1.08b, not on the FM-1 and in the browser yet.)
+
+Press SHIFT + PERF, let go of SHIFT and hold a few step buttons. Now only these steps play, on all tracks, one after the other in the order in which you pressed them, round and round. One step alone stutters, three run against the beat. Add some, drop some. When you let go of the last one, the pattern is exactly where it would have been.
 
 ### Change sounds and jump back
 
