@@ -3,6 +3,8 @@
 - `lxr/` and `fm1-base/` are submodules: never change files in them here. LXR features are developed in the LXR's repository, this one moves the link.
 - `cheatsheet.md` and `README.md` list what is different from the LXR: update them in the same commit as the code. The version is in `VERSION`
   and in the title of the cheat sheet.
+- The version is the one of the LXR firmware in `lxr/` (`BORIS_VERSION` in its `CMakeLists.txt`), from 1.12b on. A change of the FM-1 version alone gets a
+  third number, `1.12.1b`.
 - The panel layout is one table: `fm1_panel` in `src/fm1_panel.c`. Labels of the drawn panel: `web/page.html`.
 - `src/` must not depend on the browser.
 - WebAssembly traps when a function is called with other arguments than it is defined with. `wasm-ld` only warns ("function signature mismatch"): take it as an error.
@@ -29,7 +31,7 @@
 - Before a commit: `web/build.sh && node test/run.js`, and for the device the simulator with `device/test/first.txt` and `device/test/fuzz.py`.
 - `docs/BUILDING.md` has the build steps and the differences in detail, the README only the short version. Release texts: `.github/releases/`.
 - Every release text links the web version and the manual on GitHub Pages at the top.
-- As long as the version is a beta (`0.27.1b`), README and every release text have the beta note word for word, as in the LXR's repository.
-  `build.py --release` takes no letters: 0.27.1b is the package 0.27.1. Releases are named "OLXR2+boris for the FM-1 <version> - <changes>".
+- As long as the version is a beta (`1.12b`), README and every release text have the beta note word for word, as in the LXR's repository.
+  `build.py --release` takes no letters: 1.12b is the package 1.12. Releases are named "OLXR2+boris for the FM-1 <version> - <changes>".
 - `fmhub.json` and `docs/card.png` are the card on The Firmware Hub (thefirmwarehub.com), read from `main`. It offers the newest release with a `.fwsc`,
   so every release needs the package attached.
