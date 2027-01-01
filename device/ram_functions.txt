@@ -17,6 +17,8 @@ SVF_calcBlockZDF
 SVF_recalcFreq
 Shard_calcSyncBlock
 SnapEg_calc
+Spiral_process
+FxBus_processSpiral
 Snare_calcSyncBlock
 allpass
 calcDistBlock

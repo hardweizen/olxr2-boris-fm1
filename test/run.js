@@ -313,6 +313,28 @@ const tests = {
     assert.match(m.bottom(), / 0 *$/, 'saved: that is 0 now');
     assert.equal(lit(), '4,14,16');
   },
+  'the spiral delay sounds, holds with fbk at the end and starts empty'() {
+    const m = machine();
+    m.tap(step(1));
+    m.tap(B.MIX); m.tap(B.MIX); m.tap(B.MIX);
+    assert.match(m.top(), /^fx +rev/i);
+    m.turn(KNOB1, 127);
+    m.with(B.SHIFT, step(15));
+    assert.match(m.top(), /^typ/i);
+    const type = (name) => { for (let i = 0; i < 8 && !m.bottom().includes(name); i++) m.turn(KNOB1, 1); assert(m.bottom().includes(name), m.bottom()); };
+    m.turn(KNOB1, -9);
+    type('spi');
+    for (let i = 0; i < 9 && !/^frq/i.test(m.top()); i++) m.turn(SELECT, 1);
+    assert.match(m.top(), /^frq tim sid fbk/i);
+    m.turn(KNOB1 + 3, 127);
+    m.tap(B.PLAY); m.run(1); m.tap(B.PLAY);
+    m.run(5);
+    const held = m.run(1);
+    assert(held > 0.01 && held <= 1, 'holds: ' + held);
+    for (const sid of [-127, 63, 127]) for (const frq of [-127, 127]) { m.turn(KNOB1 + 2, sid); m.turn(KNOB1, frq); const p = m.run(1); assert(p <= 1, 'peak ' + p); }
+    m.turn(KNOB1 + 3, -127); m.run(3);
+    assert(m.run(1) < 0.001, 'ends without feedback');
+  },
   'the wavetables that come with it are loaded and sound at every pos'() {
     assert.equal(waves.length, 5);
     const m = machine();

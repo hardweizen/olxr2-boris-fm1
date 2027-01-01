@@ -92,7 +92,7 @@ void fm1_loadShow(const uint8_t page)
 	}
 	else
 	{
-		static const char* const names[] = { "compressor", "EQ", "reverb", "DJ filter", "FX distortion", "FX ring", "FX compressor", "FX delay", "FX reverb" };
+		static const char* const names[] = { "compressor", "EQ", "reverb", "DJ filter", "FX distortion", "FX ring", "FX compressor", "FX delay", "FX spiral" };
 		for(uint8_t i=0;i<sizeof(names)/sizeof(names[0]);i++)
 			load_row(row++, names[i], most[FM1_LOAD_COMP + i], 1);
 	}
