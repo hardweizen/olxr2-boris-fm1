@@ -335,6 +335,28 @@ const tests = {
     m.turn(KNOB1 + 3, -127); m.run(3);
     assert(m.run(1) < 0.001, 'ends without feedback');
   },
+  'control all: PERF, then SHIFT, changes all voices until PERF is let go'() {
+    const m = machine();
+    // (back on the PERF page, a voice button would mute)
+    const values = () => m.tap(B.FILTER) || [1, 2, 3, 4, 5, 6].map((v) => { m.tap(voice(v)); m.run(0.1); return m.bottom().slice(0, 4).trim(); }).join();
+    const first = () => { for (let i = 0; i < 6 && !/^frq|^fil/i.test(m.top()); i++) m.turn(SELECT, -1); };
+    m.tap(B.FILTER); first();
+    const before = values();
+    for (const turned of [() => m.turn(KNOB1, -5), () => m.turn(PRESETS, -5)]) {
+      m.x.button(B.PERF, 1); m.run(0.03);
+      m.with(B.SHIFT, B.FILTER);
+      assert.equal(m.x.light(B.SHIFT), 1, 'its light stays on');
+      turned(); m.run(0.2);
+      const now = values(), old = before.split(',');
+      now.split(',').forEach((v, i) => assert(v !== old[i], 'voice ' + (i + 1) + ': ' + before + ' / ' + now));
+      m.x.button(B.PERF, 0); m.run(0.3);
+      assert.equal(m.x.light(B.SHIFT), 0);
+      assert.equal(values(), before);
+    }
+    // the other way round: the page of SHIFT + PERF
+    m.with(B.SHIFT, B.PERF);
+    assert.match(m.top(), /^len stp rot mov/i);
+  },
   'the wavetables that come with it are loaded and sound at every pos'() {
     assert.equal(waves.length, 5);
     const m = machine();

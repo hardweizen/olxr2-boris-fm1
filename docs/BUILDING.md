@@ -17,7 +17,7 @@ node device/test/projects.js device/build/host/olxr2-boris-fm1_host <empty folde
 For the FM-1 (the compiler comes from JieLi, Linux or Docker):
 
 ```
-V=$(tr -d b < VERSION)   # the build tool takes no letters: 0.26b is the package 0.26
+V=$(tr -d b < VERSION)   # the build tool takes no letters: 0.27b is the package 0.27
 fm1-base/tools/setup_toolchain.sh --only jieli,ac79-sdk
 python3 fm1-base/tools/build.py device --release $V
 python3 device/installer.py device/build/olxr2-boris-fm1-$V.fwsc $(cat VERSION) build/olxr2-boris-fm1-installer.html

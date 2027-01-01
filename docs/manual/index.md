@@ -2,7 +2,7 @@
 
 I hate preparing things in advance, and my goldfish brain can't remember too many button combinations. So this manual is for people like me: enough to get a beat going right away, and the rest to look up when you need it.
 
-It covers the LXR-02 (version 1.11b), the FM-1 (0.26b) and the browser. It is the same firmware on all three, so there is one manual. Where something differs, it says so.
+It covers the LXR-02 (version 1.12b), the FM-1 (0.27b) and the browser. It is the same firmware on all three, so there is one manual. Where something differs, it says so.
 
 You don't need a device to follow along: [open the synth in your browser](https://hardweizen.github.io/olxr2-boris-fm1/synth/) and choose a panel.
 
@@ -333,6 +333,12 @@ Press SHIFT + PERF, let go of SHIFT and hold a few step buttons. Now only these 
 Hold PERF, press OSC, FILTER or another page button and turn as many knobs as you like. The voice buttons choose the voice. Let go of PERF, and everything is back as it was.
 
 If the new sound is better: press REC before you let go. To keep it for good, save the kit.
+
+### Control all
+
+The same for the whole kit: hold PERF, press SHIFT, then FILTER, and turn the cutoff. All voices move, each from its own value, so the kit keeps its balance. You can let go of SHIFT, its light stays on. Go through as many pages as you like. Let go of PERF, and everything is back as it was; press REC before that, and it stays.
+
+The order matters: PERF first, then SHIFT. Settings that belong to an engine move only on voices with the same engine, and MIDI tracks are left alone. Press SHIFT again and hold it for bigger steps.
 
 ### Changing patterns
 

@@ -148,7 +148,7 @@ table { border-collapse: collapse; } td { padding: 2px 16px 2px 0; vertical-alig
 <tr><td>SELECT, PUSH</td><td>arrow keys left and right: through the menus; Enter. On the LXR-02: DATA, a click on it pushes</td></tr>
 <tr><td>PLAY, REC</td><td>space bar, Backspace</td></tr>
 <tr><td>Pages</td><td>hold Shift and press O (OSC), A (AEG), M (MOD), G (FM), F (FILTER), L (LFO), X (MIX), on the LXR-02 also C (CLICK); again for the next screen</td></tr>
-<tr><td>VOICE, PERF</td><td>V, P. Shift + V: step menu; Shift + P: track settings, random and Mikado</td></tr>
+<tr><td>VOICE, PERF</td><td>V, P. Shift + V: step menu; Shift + P: track settings, random and Mikado. Hold P, then Shift: control all, turn a knob and all voices change until you let go of P</td></tr>
 <tr><td>SAVE, COPY</td><td>. and +: press briefly, they stay down as after a click. Example: . then I for KIT</td></tr>
 <tr><td>KIT, MORPH, SONG ...</td><td>press Shift briefly, then the key of the step, e.g. Shift, then F for CONFIG. In the same way + for the clear menu</td></tr>
 <tr><td>Selected setting</td><td>arrow keys up and down: change its value. With Shift: bigger steps</td></tr>
@@ -428,7 +428,8 @@ function withoutShift(b) {
   press(b, true);
   released(b);
   if (shift.held && shift.once) letGo(shift);
-  else if (shift.down) send({ button: OCT_DOWN, pressed: true });
+  // (with PERF it is control all, which stays on without it: a second SHIFT would mean bigger steps)
+  else if (shift.down && !buttons[7].down) send({ button: OCT_DOWN, pressed: true });
 }
 addEventListener('keydown', (e) => {
   if (!node || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('.links, #midi, #projects, #ask, summary')) return;
