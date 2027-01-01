@@ -70,6 +70,8 @@ sineSource_render
 slopeEg2_calc
 soundengine_process
 tailReverb_process
+tape_loss
+tape_sat
 transient_calcBlock
 uart_processMidi
 vaSource_filterStep

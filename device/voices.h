@@ -82,6 +82,7 @@ static uint32_t voices_calc(void)
 
 //what the effects cost
 #define masterComp_duck(a, b)	FM1_TIMED(FM1_LOAD_COMP, masterComp_duck(a, b))
+#define masterTape_process(a, b)	FM1_TIMED(FM1_LOAD_TAPE, masterTape_process(a, b))
 #define masterEq_process(a, b)	FM1_TIMED(FM1_LOAD_EQ, masterEq_process(a, b))
 #define djFilter_process(a, b)	voices_djFilter(a, b)
 static uint8_t voices_djFilter(int32_t* mix, int32_t* mix2)

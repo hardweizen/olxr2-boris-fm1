@@ -1,4 +1,4 @@
-# Cheat sheet: OLXR2+boris for the FM-1 0.23b
+# Cheat sheet: OLXR2+boris for the FM-1 0.24b
 
 Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsheet.md). Here is where it is on the FM-1.
 
@@ -44,7 +44,7 @@ Everything works as on the LXR, see the [cheat sheet of OLXR2+boris](lxr/cheatsh
 
 - **SHIFT + PROJECT**: what costs how much, on three pages; the fourth press leaves them. 1: both processor cores, each voice, the effects together
   (the highest of the last second), and how many blocks came too late since switching on. 2: the most that each engine has cost for one voice.
-  3: the same for compressor, EQ, reverb, DJ filter and the effects. `-`: not played yet. SHIFT + MORPH starts pages 2 and 3 again.
+  3: the same for compressor, tape, EQ, reverb, DJ filter and the effects. `-`: not played yet. SHIFT + MORPH starts pages 2 and 3 again.
 - **CONFIG, 5th screen**: `dis` brightness of the text, 1 to 16. `led` brightness of the buttons: 16 full, the unlit ones glow; 15 (as delivered)
   about an eighth of it; 14 to 1 darker still. Both are kept, saved two seconds after the last change as soon as the sequencer stands still.
 - **LOAD and SAVE** work as on the LXR: kits, patterns, songs, projects and settings are kept in the FM-1's own memory. As there, changes to the current
@@ -73,7 +73,7 @@ On the device, always on, 44.1 kHz, 16 bit. The FM-1 appears as an audio device 
 |---|---|
 | 1 to 5 | voices 1 to 5, mono: after volume, drive and sample rate, before pan, ducking and effects, whatever their `out` is |
 | 6 | voices 6 and 7 (both hihats) |
-| 7+8 | the stereo output with effects, compressor, EQ, DJ filter and limiter. MASTER doesn't change it |
+| 7+8 | the stereo output with effects, compressor, tape, EQ, DJ filter and limiter. MASTER doesn't change it |
 
 | Computer to FM-1 | |
 |---|---|

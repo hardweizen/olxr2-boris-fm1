@@ -13,6 +13,21 @@
 #include "../lxr.h"
 
 uint32_t app_ticks24(void)	{ static uint32_t t; return t += 100; }
+uint32_t app_lock(void)	{ return 0; }
+void app_unlock(uint32_t was)	{ (void)was; }
+void app_pump(void)	{}
+uint32_t app_core(void)	{ return 0; }
+int app_core2Run(void (*job)(uint32_t), uint32_t arg)	{ (void)job; (void)arg; return 0; }
+int app_core2Wait(void)	{ return 0; }
+const int32_t* app_usbIn(void)	{ return 0; }
+int app_usbIsRecording(void)	{ return 0; }
+void app_usbSend(const int32_t* frames, uint32_t n)	{ (void)frames; (void)n; }
+void app_disk(uint8_t* buffer)	{ (void)buffer; }
+int app_diskPoll(void)	{ return 0; }
+int app_diskIsBusy(void)	{ return 0; }
+const uint8_t* flashdisk_flash(uint32_t offset)	{ (void)offset; return 0; }	/* no disk */
+int flashdisk_flashErase(uint32_t offset)	{ (void)offset; return 0; }
+int flashdisk_flashWrite(uint32_t offset, const void* data, uint32_t size)	{ (void)offset; (void)data; (void)size; return 0; }
 void app_midiOut(uint32_t a, uint32_t b, uint32_t c)	{ (void)a; (void)b; (void)c; }
 void fm1_fill(int x, int y, int w, int h, uint16_t c)	{ (void)x; (void)y; (void)w; (void)h; (void)c; }
 void __attribute__((noinline)) cost_measured(int32_t* lr)	{ lxr_render(lr, 256, 4096); }
@@ -43,6 +58,13 @@ int main(int argc, char** argv)
 		masterFx_set(MFX_EQ_LOW, 90);
 		masterFx_set(MFX_EQ_MID, 40);
 		masterFx_set(MFX_EQ_HIGH, 90);
+	}
+	if(!strcmp(what, "tape"))
+	{
+		masterFx_set(MFX_TAPE_SAT, 100);
+		masterFx_set(MFX_TAPE_DRIVE, 100);
+		masterFx_set(MFX_TAPE_BIAS, 40);
+		masterFx_set(MFX_TAPE_LOSS, 60);
 	}
 	if(!strcmp(what, "dj"))
 		djFilter_value = 100;

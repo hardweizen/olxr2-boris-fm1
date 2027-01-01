@@ -123,7 +123,7 @@ const tests = {
     m.tap(B.MIX); round('MIX', 3);
     m.tap(B.PERF); round('PERF', 3);
     m.with(B.SHIFT, B.PERF); round('TRACK', 3);
-    m.with(B.SHIFT, step(15)); round('EFFECT', 4);
+    m.with(B.SHIFT, step(15)); round('EFFECT', 5);
     m.with(B.SHIFT, step(12)); round('CONFIG', 5);
     for (let v = 4; v <= 7; v++) { m.tap(B.VOICE); m.tap(voice(v)); m.tap(B.OSC); round('OSC voice ' + v, 2); }
     // the arrow keys: left and right are SELECT, up raises the value also after PUSH
@@ -281,6 +281,37 @@ const tests = {
     m.with(B.SHIFT, step(13));
     wait(2.1);
     assert.match(m.bottom(), / 0 *$/, 'RELOAD');
+  },
+  'SHIFT + FX: the tape changes the sound, off it is not there'() {
+    const m = machine();
+    for (const s of [1, 5, 9, 13]) m.tap(step(s));
+    m.with(B.SHIFT, step(15));
+    for (let i = 0; i < 40 && !/^sat drv bia los/i.test(m.top()); i++) m.turn(SELECT, 1);
+    assert.match(m.top(), /^sat drv bia los/i);
+    m.tap(B.PLAY);
+    m.run(1);
+    // loudness, and how much of it is in the jumps from sample to sample: the highs
+    const sound = () => {
+      const l = new Float32Array(441), r = new Float32Array(441);
+      let sum = 0, highs = 0, last = 0;
+      for (let i = 0; i < 200; i++) {
+        m.render(l, r);
+        for (const x of l) { assert(Number.isFinite(x)); sum += x * x; highs += (x - last) ** 2; last = x; }
+      }
+      return [Math.sqrt(sum / 88200), Math.sqrt(highs / sum)];
+    };
+    const plain = sound();
+    m.turn(KNOB1 + 1, 127); m.run(0.2);
+    assert(Math.abs(sound()[0] / plain[0] - 1) < 0.03, 'drive alone');
+    m.turn(KNOB1, 127); m.run(0.2);
+    const driven = sound();
+    assert(driven[0] > plain[0] * 1.1 || driven[1] > plain[1] * 1.1, 'saturation ' + [plain, driven]);
+    for (const bias of [-127, 127, 127]) { m.turn(KNOB1 + 2, bias); m.run(0.2); assert(sound()[0] > plain[0] / 3); }
+    m.turn(KNOB1, -127); m.turn(KNOB1 + 3, 127); m.run(0.2);
+    assert(sound()[1] < plain[1] * 0.95, 'loss');
+    m.turn(KNOB1 + 3, -127); m.run(0.5);
+    const off = sound();
+    assert(Math.abs(off[0] / plain[0] - 1) < 0.03, 'off again ' + [plain, off]);
   },
   'the wavetables that come with it are loaded and sound at every pos'() {
     assert.equal(waves.length, 5);
