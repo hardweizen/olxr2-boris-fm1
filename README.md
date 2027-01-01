@@ -3,16 +3,17 @@
 The drum machine firmware [OLXR2+boris](https://github.com/hardweizen/OLXR2-boris) for the Erica Synths LXR-02, on the M-VAVE FM-1: same
 sound, same sequencer, same menus, and as close to the original layout as the FM-1's panel allows. Version **0.22.1b**.
 
-![The FM-1 on the web page](docs/panel.png)
-
-> **This is a beta release.** It is not recommended to be used in an actual live show, though the author personally doesn't care and does it anyway.
-> If you notice any strange or faulty behaviour please get in touch so we can fix it.
-
-Not official Erica Synths or M-VAVE firmware, and not affiliated with or approved by either. You install it at your own risk.
+It is not official Erica Synths or M-VAVE firmware, and not affiliated with or approved by either. You install it at your own risk.
 
 **Play it in the browser:** [hardweizen.github.io/olxr2-boris-fm1](https://hardweizen.github.io/olxr2-boris-fm1/) · **Manual:** [read it](https://hardweizen.github.io/olxr2-boris-fm1/manual/)
 
 **Download:** [Releases](https://github.com/hardweizen/olxr2-boris-fm1/releases) · **All buttons and functions:** [cheat sheet](cheatsheet.md)
+
+
+![The FM-1 on the web page](docs/panel.png)
+
+> **This is a beta release.** It is not recommended to be used in an actual live show, though the author personally doesn't care and does it anyway.
+> If you notice any strange or faulty behaviour please get in touch so we can fix it.
 
 ## Try it without an FM-1
 
