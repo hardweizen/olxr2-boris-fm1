@@ -2,7 +2,7 @@
 
 I hate preparing things in advance, and my goldfish brain can't remember too many button combinations. So this manual is for people like me: enough to get a beat going right away, and the rest to look up when you need it.
 
-It covers the LXR-02 (version 1.10b), the FM-1 (0.25b) and the browser. It is the same firmware on all three, so there is one manual. Where something differs, it says so.
+It covers the LXR-02 (version 1.12b), the FM-1 (1.12b) and the browser. It is the same firmware on all three, so there is one manual. Where something differs, it says so.
 
 You don't need a device to follow along: [open the synth in your browser](https://hardweizen.github.io/olxr2-boris-fm1/synth/) and choose a panel.
 
@@ -287,11 +287,14 @@ SHIFT + FX opens the effects, press it again for the next screen:
 
 | Screen | Settings |
 |---|---|
-| Effect | `typ`: delay, drive, ring modulator, compressor or off. The delay has three kinds: `Syn` follows the tempo, `Pp` is a ping-pong, `Del` is free |
+| Effect | `typ`: delay, spiral delay, drive, ring modulator, compressor or off. The delay has three kinds: `Syn` follows the tempo, `Pp` is a ping-pong, `Del` is free |
 | Its settings | for the delay: `tim` time or note length, `ton` tone, `fbk` feedback |
+| Spiral delay | `spi`: every echo is higher or lower than the one before. `frq` how far, `sid` which way (left down, middle both, right up), `tim` time or note length, `fbk` feedback |
 | Reverb | `fx` how much of the effect goes on into the reverb, `dec` decay, `dmp` darker tail |
 | Compressor | voice 1 pushes everything else down, as you know it from techno: `duc` how deep, `thr` from which level, `atk` and `rel` how fast |
 | EQ | `low` `mid` `hi` like on a DJ mixer, `frq` the frequency of the mids |
+
+Some places to start with the spiral delay: `frq` around 57 for echoes that drift out of tune, 75 and more with a lot of `fbk` for endless spirals, 95 and `sid` in the middle for metal. With the type `Del`, `tim` at 0 and `frq` around 27 it is a phaser. Turning `tim` bends the echoes like a tape. Above 115, `fbk` doesn't let them end.
 
 Effects belong to the kit. The **DJ filter** doesn't: it is on the second screen of PERF, for playing live. Turn `dj` left for a low-pass, right for a high-pass, and leave it in the middle for none. `res` is its resonance.
 
@@ -330,6 +333,14 @@ Press SHIFT + PERF, let go of SHIFT and hold a few step buttons. Now only these 
 Hold PERF, press OSC, FILTER or another page button and turn as many knobs as you like. The voice buttons choose the voice. Let go of PERF, and everything is back as it was.
 
 If the new sound is better: press REC before you let go. To keep it for good, save the kit.
+
+### Control all
+
+The same for the whole kit: hold PERF, press SHIFT, then FILTER, and turn the cutoff. All voices move, each from its own value, so the kit keeps its balance. You can let go of SHIFT, its light stays on. Go through as many pages as you like. Let go of PERF, and everything is back as it was; press REC before that, and it stays.
+
+The order matters: PERF first, then SHIFT. Settings that belong to an engine move only on voices with the same engine, and MIDI tracks are left alone. Press SHIFT again and hold it for bigger steps.
+
+In the browser nothing has to be held: press P, then Shift, let go of both, turn knobs with the mouse, and press P again at the end. Or right click on PERF and click on SHIFT.
 
 ### Changing patterns
 

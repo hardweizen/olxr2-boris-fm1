@@ -1,7 +1,10 @@
 # OLXR2+boris for the FM-1
 
 The drum machine firmware [OLXR2+boris](https://github.com/hardweizen/OLXR2-boris) for the Erica Synths LXR-02, on the M-VAVE FM-1: same
-sound, same sequencer, same menus, and as close to the original layout as the FM-1's panel allows. Version **0.25b**.
+sound, same sequencer, same menus, and as close to the original layout as the FM-1's panel allows. Version **1.12b**.
+
+From 1.12b on, the FM-1 version has the same number as the LXR-02's, so you can see at a glance which functions are in it. Before that it counted on its
+own: the version before this one is 0.25b, and nothing in between is missing.
 
 It is not official Erica Synths or M-VAVE firmware, and not affiliated with or approved by either. You install it at your own risk.
 
@@ -17,7 +20,7 @@ It is not official Erica Synths or M-VAVE firmware, and not affiliated with or a
 
 ## Try it without an FM-1
 
-Download `olxr2-boris-fm1-0.25b.html` and open it with a double click. It is one file and needs no web server and no internet. You can play it with
+Download `olxr2-boris-fm1-1.12b.html` and open it with a double click. It is one file and needs no web server and no internet. You can play it with
 mouse, computer keyboard or MIDI, on the panel of the FM-1 or of the original LXR-02.
 
 Or skip the download and [play it on the website](https://hardweizen.github.io/olxr2-boris-fm1/synth/). Website and downloaded file keep their projects
@@ -29,7 +32,7 @@ apart: a ZIP takes them across.
 2. Press **Install** at the bottom of the page and don't unplug the cable while it writes.
 
 What the firmware before it has saved on the FM-1, M-VAVE's or another one, may be lost. **Back to the stock firmware** on the same page puts M-VAVE's own firmware back.
-If the FM-1 no longer starts, `olxr2-boris-fm1-0.25b-rescue.py` can bring it back from a Linux computer: the page says how.
+If the FM-1 no longer starts, `olxr2-boris-fm1-1.12b-rescue.py` can bring it back from a Linux computer: the page says how.
 
 ## What it does
 

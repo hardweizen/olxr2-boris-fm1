@@ -1,6 +1,6 @@
 {
   "what": "An improvised techno machine in one box: custom firmware for the Erica Synths LXR-02, now on the FM-1 (unofficial). Seven voices with an engine of your choice, 64-step tracks, random patterns, effects for breaks, reverb and ducking. Projects move between FM-1, LXR-02 and browser.",
-  "displayname": "OLXR2+boris",
+  "displayname": "OLXR2+boris (beta)",
   "author": "hardweizen",
   "kinds": [
     "drums",
