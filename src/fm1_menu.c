@@ -201,7 +201,7 @@ void fm1_menuHeader(char* line)
 		case RECORDING_PAGE:	name = "RECORD"; break;
 		case PATTERN_SETTINGS_PAGE:	name = "PATTERN"; break;
 		case FX_MODE_PAGE:
-			name = sub == FX_REVERB_SUB_PAGE ? "REVERB" : sub == FX_COMP_SUB_PAGE ? "COMPRESSOR" : sub == FX_TAPE_SUB_PAGE ? "TAPE" : sub == FX_EQ_SUB_PAGE ? "EQ" : "EFFECT";
+			name = sub == FX_REVERB_SUB_PAGE ? "REVERB" : sub == FX_COMP_SUB_PAGE ? "COMPRESSOR" : sub == FX_EQ_SUB_PAGE ? "EQ" : "EFFECT";
 			break;
 		case SEQ_PAGE:
 		case EUKLID_PAGE:

@@ -282,36 +282,36 @@ const tests = {
     wait(2.1);
     assert.match(m.bottom(), / 0 *$/, 'RELOAD');
   },
-  'SHIFT + FX: the tape changes the sound, off it is not there'() {
+  'mov moves the steps and their lights, SAVE keeps them'() {
     const m = machine();
-    for (const s of [1, 5, 9, 13]) m.tap(step(s));
-    m.with(B.SHIFT, step(15));
-    for (let i = 0; i < 40 && !/^sat drv bia los/i.test(m.top()); i++) m.turn(SELECT, 1);
-    assert.match(m.top(), /^sat drv bia los/i);
-    m.tap(B.PLAY);
-    m.run(1);
-    // loudness, and how much of it is in the jumps from sample to sample: the highs
-    const sound = () => {
-      const l = new Float32Array(441), r = new Float32Array(441);
-      let sum = 0, highs = 0, last = 0;
-      for (let i = 0; i < 200; i++) {
-        m.render(l, r);
-        for (const x of l) { assert(Number.isFinite(x)); sum += x * x; highs += (x - last) ** 2; last = x; }
-      }
-      return [Math.sqrt(sum / 88200), Math.sqrt(highs / sum)];
-    };
-    const plain = sound();
-    m.turn(KNOB1 + 1, 127); m.run(0.2);
-    assert(Math.abs(sound()[0] / plain[0] - 1) < 0.03, 'drive alone');
-    m.turn(KNOB1, 127); m.run(0.2);
-    const driven = sound();
-    assert(driven[0] > plain[0] * 1.1 || driven[1] > plain[1] * 1.1, 'saturation ' + [plain, driven]);
-    for (const bias of [-127, 127, 127]) { m.turn(KNOB1 + 2, bias); m.run(0.2); assert(sound()[0] > plain[0] / 3); }
-    m.turn(KNOB1, -127); m.turn(KNOB1 + 3, 127); m.run(0.2);
-    assert(sound()[1] < plain[1] * 0.95, 'loss');
-    m.turn(KNOB1 + 3, -127); m.run(0.5);
-    const off = sound();
-    assert(Math.abs(off[0] / plain[0] - 1) < 0.03, 'off again ' + [plain, off]);
+    const lit = () => [...Array(16).keys()].filter((i) => m.x.light(step(i + 1)) === 1).map((i) => i + 1).join();
+    const mov = (n) => { m.turn(KNOB1 + 3, n); m.run(0.2); };
+    for (const s of [1, 5, 15]) m.tap(step(s));
+    m.tap(voice(2));
+    m.tap(step(3));
+    m.tap(voice(1));
+    m.with(B.SHIFT, B.PERF);
+    assert.equal(lit(), '1,5,15');
+    mov(4);
+    assert.match(m.bottom(), / 3 *$/);
+    assert.equal(lit(), '2,4,8');
+    m.tap(voice(2));
+    assert.match(m.bottom(), / 0 *$/, 'the other track');
+    assert.equal(lit(), '3');
+    m.tap(voice(1));
+    assert.match(m.bottom(), / 3 *$/);
+    mov(-3);
+    assert.equal(lit(), '1,5,15', 'back at 0');
+    mov(-2);
+    assert.match(m.bottom(), /- ?1 *$/);
+    assert.equal(lit(), '4,14,16');
+    m.with(B.SAVE, step(16));
+    assert.match(m.top(), /^Save Pattern/);
+    for (let i = 0; i < 15; i++) m.tap(B.PUSH);	// goes through the name to OK
+    m.run(0.5);
+    m.with(B.SHIFT, B.PERF);
+    assert.match(m.bottom(), / 0 *$/, 'saved: that is 0 now');
+    assert.equal(lit(), '4,14,16');
   },
   'the wavetables that come with it are loaded and sound at every pos'() {
     assert.equal(waves.length, 5);

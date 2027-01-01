@@ -59,13 +59,6 @@ int main(int argc, char** argv)
 		masterFx_set(MFX_EQ_MID, 40);
 		masterFx_set(MFX_EQ_HIGH, 90);
 	}
-	if(!strcmp(what, "tape"))
-	{
-		masterFx_set(MFX_TAPE_SAT, 100);
-		masterFx_set(MFX_TAPE_DRIVE, 100);
-		masterFx_set(MFX_TAPE_BIAS, 40);
-		masterFx_set(MFX_TAPE_LOSS, 60);
-	}
 	if(!strcmp(what, "dj"))
 		djFilter_value = 100;
 	for(int i=0;i<40;i++)

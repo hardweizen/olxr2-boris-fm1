@@ -15,4 +15,4 @@ gcc -m32 $D/*.o -lm -o $D/cost || exit 1
 run() { valgrind --tool=callgrind --cache-sim=yes --I1=32768,8,32 --D1=32768,8,32 --LL=8388608,16,64 --toggle-collect="${T:-cost_measured}" --callgrind-out-file=$D/out.$1.$2 $D/cost $1 $2 2>$D/log.$1.$2 && s=sounds || s=silent
 	echo "$1 $2 $(grep 'refs:' $D/log.$1.$2 | head -1 | tr -d , | awk '{print int($4/160)}') $(grep 'I1  misses' $D/log.$1.$2 | tr -d , | awk '{print int($4/160)}') $(grep 'D1  misses' $D/log.$1.$2 | tr -d , | awk '{print int($4/160)}') $s"; }
 export -f run; export D T
-{ for e in 12 0 1 2 3 4 5 6 8 9 10 14 -1; do echo "$e -"; done; for w in fx1 fx2 fx3 fx4 fx5 reverb comp tape eq dj; do echo "12 $w"; echo "10 $w"; done; } | xargs -P6 -L1 bash -c 'run $0 $1'
+{ for e in 12 0 1 2 3 4 5 6 8 9 10 14 -1; do echo "$e -"; done; for w in fx1 fx2 fx3 fx4 fx5 reverb comp eq dj; do echo "12 $w"; echo "10 $w"; done; } | xargs -P6 -L1 bash -c 'run $0 $1'

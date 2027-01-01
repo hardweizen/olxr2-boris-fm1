@@ -2,7 +2,7 @@
 
 I hate preparing things in advance, and my goldfish brain can't remember too many button combinations. So this manual is for people like me: enough to get a beat going right away, and the rest to look up when you need it.
 
-It covers the LXR-02 (version 1.09b), the FM-1 (0.24b) and the browser. It is the same firmware on all three, so there is one manual. Where something differs, it says so.
+It covers the LXR-02 (version 1.10b), the FM-1 (0.25b) and the browser. It is the same firmware on all three, so there is one manual. Where something differs, it says so.
 
 You don't need a device to follow along: [open the synth in your browser](https://hardweizen.github.io/olxr2-boris-fm1/synth/) and choose a panel.
 
@@ -264,7 +264,7 @@ SHIFT + PERF opens three screens for the selected track. Press it again for the 
 
 **1. Euclid.** `len` is the length, `stp` spreads that many hits as evenly as possible, `rot` turns the result round.
 
-`mov` on the same screen is for playing live: it moves the selected track by up to 16 steps, later or earlier, against all the others. The pattern itself stays as it is, and at 0 the track is back in place. SHIFT + RELOAD brings all tracks back to 0.
+`mov` on the same screen moves all steps of the selected track, up to 16 steps later or earlier, against all the other tracks. The lights move along, and every step takes its note and all its settings with it. At 0 the track is back in place. Save the pattern if you want to keep it, SHIFT + RELOAD brings back the saved one.
 
 **2. Track settings.** They work on top of the steps, which stay as you made them.
 
@@ -291,12 +291,11 @@ SHIFT + FX opens the effects, press it again for the next screen:
 | Its settings | for the delay: `tim` time or note length, `ton` tone, `fbk` feedback |
 | Reverb | `fx` how much of the effect goes on into the reverb, `dec` decay, `dmp` darker tail |
 | Compressor | voice 1 pushes everything else down, as you know it from techno: `duc` how deep, `thr` from which level, `atk` and `rel` how fast |
-| Tape | warms up the whole mix, or wrecks it: `sat` how much, `drv` how hard, `bia` left gritty and right dark, `los` a worn tape with soft highs. |
 | EQ | `low` `mid` `hi` like on a DJ mixer, `frq` the frequency of the mids |
 
 Effects belong to the kit. The **DJ filter** doesn't: it is on the second screen of PERF, for playing live. Turn `dj` left for a low-pass, right for a high-pass, and leave it in the middle for none. `res` is its resonance.
 
-The way of the sound: voices, effect, reverb, compressor, tape, EQ, DJ filter, limiter.
+The way of the sound: voices, effect, reverb, compressor, EQ, DJ filter, limiter.
 
 ## Playing live
 
