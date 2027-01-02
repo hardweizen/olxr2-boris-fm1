@@ -99,6 +99,8 @@ CHANGES = {
         (r"(?m)^(\tmemcpy\(&activeParameters\[PAR_BEGINNING_OF_GLOBALS\],data,bytesRead\);)",
          r"\tdata[PAR_FM1_DISPLAY - PAR_BEGINNING_OF_GLOBALS] = activeParameters[PAR_FM1_DISPLAY];\n"
          r"\tdata[PAR_FM1_BUTTONS - PAR_BEGINNING_OF_GLOBALS] = activeParameters[PAR_FM1_BUTTONS];\n\1", 1),
+        # a new FM-1 doesn't play the computer's audio: 2 is "off" (usb12Names)
+        (r"activeParameters\[PAR_USB_12\] = 0; //output 1", "activeParameters[PAR_USB_12] = 2;", 1),
         # memory for the files from the computer (platform.c)
         (r'(?m)^(static PatternFileData preset_patternBuffer;)',
          r'\1\n_Static_assert(sizeof(preset_patternBuffer) >= 4096, "files_part()");\n'

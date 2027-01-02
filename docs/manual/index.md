@@ -287,15 +287,15 @@ SHIFT + FX opens the effects, press it again for the next screen:
 
 | Screen | Settings |
 |---|---|
-| Effect | `typ`: delay, drive, ring modulator, compressor or off. The second `typ` is the kind of delay: `Syn` follows the tempo, `Pp` is a ping-pong, `Del` is free, `Tap` is a tape, and `Spi` `Cho` `Pha` `Res` `Wob` are spiral delays. `spr` makes it wider |
+| Effect | `typ`: delay, tape delay, spiral delay, drive, ring modulator, compressor or off. The second `typ` of delay and tape is `Fre` for a free time or `Syn` to follow the tempo. `spr` makes all three delays wider |
 | Its settings | for the delay: `tim` time or note length, `ton` tone, `fbk` feedback |
-| Tape delay | `tim` time, `flu` flutter, how unsteady the tape runs, `sat` saturation, warmer and darker every time round, `fbk` feedback |
-| Spiral delay | every echo is higher or lower than the one before. `frq` how far, `tim` time, `sid` which way (left down, middle both, right up), `fbk` feedback |
+| Tape delay | `tap`: `tim` time or note length, `flu` flutter, how unsteady the tape runs, `sat` saturation, warmer and darker every time round, `fbk` feedback |
+| Spiral delay | `spi`: every echo is higher or lower than the one before. `pre` a preset to start from, `frq` how far, `tim` time, `sid` which way (left down, middle both, right up), `fbk` feedback |
 | Reverb | `fx` how much of the effect goes on into the reverb, `dec` decay, `dmp` darker tail |
 | Compressor | voice 1 pushes everything else down, as you know it from techno: `duc` how deep, `thr` from which level, `atk` and `rel` how fast |
 | EQ | `low` `mid` `hi` like on a DJ mixer, `frq` the frequency of the mids |
 
-The spiral types are one effect with five places to start: `Spi` for spirals, `Cho` a chorus, `Pha` a phaser, `Res` a resonator that `tim` tunes, `Wob` for pulsing echoes. Turn the knobs from there. Up to 28, `frq` is a slow movement. From 29 on, every step is a semitone, and a dot in front of the number marks the root and the fifth of your scale. Turning `tim` bends the echoes of tape and spirals. Above 115, `fbk` doesn't let them end.
+The spiral delay has five presets to start from: `Spi` for spirals, `Cho` a chorus, `Pha` a phaser, `Res` a resonator that `tim` tunes, `Wob` for pulsing echoes. Turn the knobs from there. Up to 28, `frq` is a slow movement. From 29 on, every step is a semitone, and a dot in front of the number marks the root and the fifth of your scale. Turning `tim` bends the echoes of tape and spiral delay. Above 115, `fbk` doesn't let them end.
 
 Effects belong to the kit. The **DJ filter** doesn't: it is on the second screen of PERF, for playing live. Turn `dj` left for a low-pass, right for a high-pass, and leave it in the middle for none. `res` is its resonance.
 
@@ -320,7 +320,7 @@ Press PERF. The first two screens have the tempo `bpm`, the rate of the rolls, `
 | 9 to 12 | `Loop 4` `8` `16` `32` | repeats a quarter, an eighth, a sixteenth, or a sixteenth at double speed |
 | 13 | `Low-pass` | closes over two bars |
 | 14 | `High-pass` | opens over two bars |
-| 15 | `Dub` | everything into delay and reverb, until it becomes a wall of noise |
+| 15 | `Dub` | everything into delay and reverb, until it becomes a wall of noise. The voices fade out over two bars, then there are only the echoes |
 | 16 | `Short` | cuts every sound short |
 
 Combine them. When you let go, the pattern is exactly where it would have been. Nothing is saved.

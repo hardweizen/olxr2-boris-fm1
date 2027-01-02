@@ -80,7 +80,7 @@ enum Fm1Load
 	FM1_LOAD_CORE_1 = 6, FM1_LOAD_CORE_2, FM1_LOAD_EFFECTS,
 	FM1_LOAD_COMP, FM1_LOAD_EQ, FM1_LOAD_REVERB, FM1_LOAD_DJ,
 	FM1_LOAD_FX_1,				//by fxBus.fxType, from FX_DISTORTION on
-	FM1_LOAD_NUM = FM1_LOAD_FX_1 + 5
+	FM1_LOAD_NUM = FM1_LOAD_FX_1 + 6
 };
 #define FM1_LOAD_ROWS 11
 void fm1_loadAdd(uint8_t what, uint32_t ticks);

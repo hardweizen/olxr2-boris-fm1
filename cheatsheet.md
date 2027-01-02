@@ -80,7 +80,7 @@ On the device, always on, 44.1 kHz, 16 bit. The FM-1 appears as an audio device 
 |---|---|
 | 1+2 | into a track with the engine `midi` and `inp` on `usb`, otherwise straight to the output (`u12`), and into the reverb |
 
-- `u12` (CONFIG, 4th screen): `St1` and `St2` play the computer on the FM-1's output, `off` doesn't. If a track takes it in, that one is shown, e.g. `Tr3`.
+- `u12` (CONFIG, 4th screen): `St1` and `St2` play the computer on the FM-1's output, `off` doesn't and is the setting a new FM-1 starts with. If a track takes it in, that one is shown, e.g. `Tr3`.
 - `usb` on the reverb screen (SHIFT + FX, press again): how much of the computer's audio goes into the reverb, also with `u12` on `off`.
 - What the computer plays straight to the output is not in 7+8, so a DAW can't feed back. Through a `midi` track or the reverb it is: switch off the
   monitoring of the recorded track in the DAW then. The channel of a `midi` track is silent.

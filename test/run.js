@@ -323,9 +323,10 @@ const tests = {
     assert.match(m.top(), /^typ/i);
     const type = (knob, name) => { for (let i = 0; i < 9 && !m.bottom().includes(name); i++) m.turn(knob, 1); assert(m.bottom().includes(name), m.bottom()); };
     m.turn(KNOB1, -9);
-    type(KNOB1, 'del');
-    m.turn(KNOB1 + 2, -9);
-    type(KNOB1 + 2, 'Spi');
+    type(KNOB1, 'tap');
+    assert.match(m.bottom(), /Fre/);
+    type(KNOB1, 'spi');
+    assert.match(m.bottom(), /Spi/);
     for (let i = 0; i < 9 && !/^frq/i.test(m.top()); i++) m.turn(SELECT, 1);
     assert.match(m.top(), /^frq tim sid fbk/i);
     m.turn(KNOB1 + 3, 127);
