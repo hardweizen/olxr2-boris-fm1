@@ -321,9 +321,12 @@ const tests = {
     m.turn(KNOB1, 127);
     m.with(B.SHIFT, step(15));
     assert.match(m.top(), /^typ/i);
-    const type = (name) => { for (let i = 0; i < 8 && !m.bottom().includes(name); i++) m.turn(KNOB1, 1); assert(m.bottom().includes(name), m.bottom()); };
+    const type = (knob, name) => { for (let i = 0; i < 9 && !m.bottom().includes(name); i++) m.turn(knob, 1); assert(m.bottom().includes(name), m.bottom()); };
     m.turn(KNOB1, -9);
-    type('spi');
+    type(KNOB1, 'tap');
+    assert.match(m.bottom(), /Fre/);
+    type(KNOB1, 'spi');
+    assert.match(m.bottom(), /Spi/);
     for (let i = 0; i < 9 && !/^frq/i.test(m.top()); i++) m.turn(SELECT, 1);
     assert.match(m.top(), /^frq tim sid fbk/i);
     m.turn(KNOB1 + 3, 127);
